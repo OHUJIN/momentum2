@@ -914,6 +914,36 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+  .period-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .period-row .date-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .period-wave {
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .period-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .period-actions .sheet-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+  .period-actions .submit-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
   .sheet-btn {
     appearance: none;
     border: 0;
@@ -1117,8 +1147,20 @@
         <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
+    <section class="settings-section" id="periodSection">
+      <h3 class="settings-label">기간 설정</h3>
+      <div class="period-row">
+        <input type="date" class="date-input" id="periodStart" aria-label="기간 시작일">
+        <span class="period-wave" aria-hidden="true">~</span>
+        <input type="date" class="date-input" id="periodEnd" aria-label="기간 종료일">
+      </div>
+      <div class="period-actions">
+        <button type="button" class="sheet-btn" id="btnResetPeriod">기본(1일~말일)</button>
+        <button type="button" class="submit-btn" id="btnSavePeriod">기간 저장</button>
+      </div>
+    </section>
     <section class="settings-section" id="goalSection">
-      <h3 class="settings-label">이번 달 카테고리 목표</h3>
+      <h3 class="settings-label" id="goalSectionLabel">이번 달 카테고리 목표</h3>
       <div class="goal-grid" id="goalInputs"></div>
       <div class="goal-total"><span>합계</span><strong id="goalTotalPreview">0원</strong></div>
       <button type="button" class="submit-btn" id="btnSaveGoals">목표 저장</button>
@@ -1251,10 +1293,63 @@
     localStorage.setItem(GOAL_KEY, JSON.stringify(out));
   }
 
-  function remainingDaysInMonth(dateStr) {
-    const [y, m, d] = dateStr.split("-").map(Number);
+  // 기간 설정(gagebu_period_v1) — 미설정 시 기기 로컬 기준 이번 달 1일~말일
+  const PERIOD_KEY = "gagebu_period_v1";
+
+  function isValidIsoDate(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const [y, m, d] = s.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function loadPeriod() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PERIOD_KEY) || "null");
+      if (raw && isValidIsoDate(raw.start) && isValidIsoDate(raw.end) && raw.start <= raw.end) {
+        return { start: raw.start, end: raw.end };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function savePeriod(period) {
+    localStorage.setItem(PERIOD_KEY, JSON.stringify({ start: period.start, end: period.end }));
+  }
+
+  function clearPeriod() {
+    localStorage.removeItem(PERIOD_KEY);
+  }
+
+  function defaultPeriod(dateStr) {
+    const [y, m] = dateStr.split("-").map(Number);
     const lastDay = new Date(y, m, 0).getDate();
-    return Math.max(1, lastDay - d + 1);
+    const pad = n => String(n).padStart(2, "0");
+    return { start: `${y}-${pad(m)}-01`, end: `${y}-${pad(m)}-${pad(lastDay)}` };
+  }
+
+  function activePeriod() {
+    return loadPeriod() || defaultPeriod(todayStr());
+  }
+
+  function dayNumber(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+  }
+
+  function remainingDaysInPeriod(period, today) {
+    if (today > period.end) return 0;
+    if (today < period.start) return dayNumber(period.end) - dayNumber(period.start) + 1;
+    return dayNumber(period.end) - dayNumber(today) + 1;
+  }
+
+  function formatShortDate(iso) {
+    const [, m, d] = iso.split("-").map(Number);
+    return `${m}.${String(d).padStart(2, "0")}`;
+  }
+
+  function formatPeriodLabel(period) {
+    return `${formatShortDate(period.start)}~${formatShortDate(period.end)}`;
   }
 
   function formatTodayLabel(dateStr) {
@@ -1371,6 +1466,11 @@
   const goalInputsEl = document.getElementById("goalInputs");
   const goalTotalPreview = document.getElementById("goalTotalPreview");
   const btnSaveGoals = document.getElementById("btnSaveGoals");
+  const goalSectionLabel = document.getElementById("goalSectionLabel");
+  const periodStart = document.getElementById("periodStart");
+  const periodEnd = document.getElementById("periodEnd");
+  const btnSavePeriod = document.getElementById("btnSavePeriod");
+  const btnResetPeriod = document.getElementById("btnResetPeriod");
   const btnExportCsv = document.getElementById("btnExportCsv");
   const btnExportJson = document.getElementById("btnExportJson");
   const btnImportClip = document.getElementById("btnImportClip");
@@ -1763,7 +1863,9 @@
     entryCountLabel.textContent = `${entries.length}건`;
 
     const today = todayStr();
-    const monthKey = today.slice(0, 7);
+    const storedPeriod = loadPeriod();
+    const customPeriod = !!storedPeriod;
+    const period = storedPeriod || defaultPeriod(today);
     const goals = loadGoals();
     let goalTotal = 0;
     for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
@@ -1773,7 +1875,7 @@
     for (const e of entries) {
       if (e.amount >= 0) continue;
       const v = Math.abs(e.amount);
-      if (e.date.slice(0, 7) === monthKey) {
+      if (e.date >= period.start && e.date <= period.end) {
         monthSpent += v;
         monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
       }
@@ -1786,7 +1888,9 @@
       todaySpent,
       monthByCat,
       today,
-      remainingDays: remainingDaysInMonth(today)
+      period,
+      customPeriod,
+      remainingDays: remainingDaysInPeriod(period, today)
     });
     if (emptyImportCard) {
       emptyImportCard.hidden = !(entries.length === 0 && !initialHashImport);
@@ -1936,11 +2040,13 @@
 
   function renderTodayCard(ctx) {
     if (!todayBody) return;
-    const { goals, goalTotal, monthSpent, todaySpent, monthByCat, today, remainingDays } = ctx;
+    const { goals, goalTotal, monthSpent, todaySpent, monthByCat, today, remainingDays, period, customPeriod } = ctx;
     if (todayDateLabel) todayDateLabel.textContent = formatTodayLabel(today);
     todayBody.innerHTML = "";
 
     const remaining = goalTotal - monthSpent;
+    const periodLabel = formatPeriodLabel(period);
+    const goalScopeText = customPeriod ? `${periodLabel} 목표` : "이번 달 목표";
 
     if (goalTotal <= 0) {
       const msg = document.createElement("div");
@@ -1968,12 +2074,22 @@
     if (remaining <= 0) {
       const fig = document.createElement("div");
       fig.className = "today-figure over";
-      fig.textContent = `이번 달 목표를 다 썼어요 (초과 ${formatNumber(Math.max(0, -remaining))}원)`;
+      fig.textContent = `${customPeriod ? periodLabel + " " : "이번 달 "}목표를 다 썼어요 (초과 ${formatNumber(Math.max(0, -remaining))}원)`;
       todayBody.appendChild(fig);
 
       const desc = document.createElement("div");
       desc.className = "today-desc";
-      desc.textContent = `이번 달 목표 ${formatNumber(goalTotal)}원 · 초과 ${formatNumber(Math.max(0, -remaining))}원 · 남은 ${remainingDays}일`;
+      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 초과 ${formatNumber(Math.max(0, -remaining))}원 · 남은 ${remainingDays}일`;
+      todayBody.appendChild(desc);
+    } else if (remainingDays <= 0) {
+      const fig = document.createElement("div");
+      fig.className = "today-figure empty-msg";
+      fig.textContent = "기간이 끝났어요";
+      todayBody.appendChild(fig);
+
+      const desc = document.createElement("div");
+      desc.className = "today-desc";
+      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 0일`;
       todayBody.appendChild(desc);
     } else {
       const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
@@ -1988,7 +2104,7 @@
 
       const desc = document.createElement("div");
       desc.className = "today-desc";
-      desc.textContent = `이번 달 목표 ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 ${remainingDays}일`;
+      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 ${remainingDays}일`;
       todayBody.appendChild(desc);
     }
 
@@ -2186,7 +2302,24 @@
 
   let codeSheetMode = "import";
 
+  function fillPeriodInputs() {
+    if (!periodStart || !periodEnd) return;
+    const period = activePeriod();
+    periodStart.value = period.start;
+    periodEnd.value = period.end;
+  }
+
+  function refreshSettingsLabels() {
+    if (!goalSectionLabel) return;
+    const stored = loadPeriod();
+    goalSectionLabel.textContent = stored
+      ? `${formatPeriodLabel(stored)} 카테고리 목표`
+      : "이번 달 카테고리 목표";
+  }
+
   function openSettings(opts) {
+    fillPeriodInputs();
+    refreshSettingsLabels();
     renderGoalInputs();
     settingsBackdrop.classList.add("open");
     if (opts && opts.focusGoal) {
@@ -2314,6 +2447,39 @@
     render();
     showToast("목표를 저장했어요");
   });
+
+  if (btnSavePeriod) {
+    btnSavePeriod.addEventListener("click", () => {
+      const start = periodStart ? periodStart.value : "";
+      const end = periodEnd ? periodEnd.value : "";
+      if (!start || !end) {
+        showToast("시작일과 종료일을 모두 골라주세요");
+        return;
+      }
+      if (!isValidIsoDate(start) || !isValidIsoDate(end)) {
+        showToast("날짜를 다시 확인해주세요");
+        return;
+      }
+      if (start > end) {
+        showToast("시작일이 종료일보다 늦어요");
+        return;
+      }
+      savePeriod({ start, end });
+      closeSettings();
+      render();
+      showToast(`${formatShortDate(start)} ~ ${formatShortDate(end)} 기간으로 적용했어요`);
+    });
+  }
+
+  if (btnResetPeriod) {
+    btnResetPeriod.addEventListener("click", () => {
+      clearPeriod();
+      fillPeriodInputs();
+      closeSettings();
+      render();
+      showToast("이번 달 1일~말일로 돌렸어요");
+    });
+  }
 
   btnExportCsv.addEventListener("click", () => {
     const entries = loadEntries();
