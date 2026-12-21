@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14181F">
-<title>가계부 12.18~</title>
+<title>가계부</title>
 <style>
   :root {
     --ground: #F6F7F9;
@@ -54,16 +54,16 @@
   .wrap {
     max-width: 720px;
     margin: 0 auto;
-    padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
   }
   .grid-top,
   .grid-mid {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
   }
   @media (min-width: 700px) {
     .grid-top {
@@ -71,6 +71,15 @@
       grid-template-columns: 1fr 1.15fr;
       gap: 14px;
       align-items: start;
+    }
+    .grid-top,
+    .grid-mid,
+    .wrap {
+      gap: 14px;
+    }
+    .wrap {
+      padding-left: 16px;
+      padding-right: 16px;
     }
     .grid-mid {
       display: grid;
@@ -82,74 +91,14 @@
   .card {
     background: var(--card);
     border-radius: 20px;
-    padding: 18px;
-  }
-  .summary-card {
-    background: linear-gradient(135deg, #14181F 0%, #102A27 100%);
-    color: #FFFFFF;
-    border-radius: 20px;
-    padding: 20px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .summary-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .summary-label {
-    font-size: 13px;
-    color: rgb(255 255 255 / .72);
-    font-weight: 500;
-  }
-  .summary-month {
-    font-size: 12px;
-    color: rgb(255 255 255 / .72);
-    background: rgb(255 255 255 / .12);
-    padding: 4px 10px;
-    border-radius: 999px;
-  }
-  .summary-figure {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    margin-top: 6px;
-  }
-  .summary-figure .unit {
-    font-size: 19px;
-    font-weight: 600;
-    color: rgb(255 255 255 / .72);
-    margin-left: 2px;
-  }
-  .summary-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .stat-pill {
-    background: rgb(255 255 255 / .12);
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-  .stat-pill .k {
-    font-size: 12px;
-    color: rgb(255 255 255 / .72);
-  }
-  .stat-pill .v {
-    font-size: 15px;
-    font-weight: 600;
-    margin-top: 3px;
+    padding: 16px;
   }
 
   /* Quick Entry Form */
   .entry-card {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
   .entry-top {
     display: flex;
@@ -269,6 +218,53 @@
   }
   .submit-btn:active { transform: scale(.97); }
   .submit-btn:disabled { opacity: .45; cursor: default; }
+
+  /* Compact quick-entry controls (first screen on phones) */
+  .entry-card {
+    padding: 12px 14px;
+  }
+  .entry-card .entry-top { gap: 8px; }
+  .entry-card .type-btn {
+    font-size: 12.5px;
+    padding: 0 12px;
+    min-height: 34px;
+  }
+  .entry-card .date-input {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    width: 128px;
+    min-width: 116px;
+    flex: 0 0 auto;
+  }
+  .entry-card .fields-row .field {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 14.5px;
+  }
+  .entry-card .cat-picker { gap: 5px; }
+  .entry-card .cat-chip {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .entry-card .quick-amounts {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .entry-card .quick-amounts .chip-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 12.5px;
+  }
+  .entry-card .submit-btn {
+    min-height: 46px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
 
   /* Filter & List */
   .list-head {
@@ -702,15 +698,33 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding: 0 2px;
+    min-height: 38px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
   }
   .topbar-title {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
   }
-  .topbar .icon-btn { width: 40px; height: 40px; }
+  .topbar-period {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .topbar .icon-btn { width: 38px; height: 38px; }
 
   /* Today Summary (screen hero) */
   .today-card {
@@ -719,6 +733,7 @@
     display: flex;
     flex-direction: column;
     gap: 0;
+    padding: 13px 16px 11px;
   }
   .today-head {
     display: flex;
@@ -732,24 +747,26 @@
     color: var(--quiet);
     margin: 0;
   }
-  .today-date {
-    font-size: 12px;
-    color: var(--quiet);
-    background: var(--fill);
-    padding: 4px 10px;
+  .today-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-bg);
+    padding: 3px 9px;
     border-radius: 999px;
     white-space: nowrap;
   }
+  .today-badge[hidden] { display: none; }
   .today-figure {
-    font-size: 34px;
+    font-size: 32px;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    margin-top: 8px;
+    margin-top: 3px;
     color: var(--green);
   }
   .today-figure .unit {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 600;
     color: var(--quiet);
     margin-left: 2px;
@@ -758,35 +775,22 @@
     font-size: 18px;
     color: var(--red);
     letter-spacing: -0.01em;
-    margin-top: 10px;
+    margin-top: 5px;
   }
   .today-figure.empty-msg {
     font-size: 15px;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.4;
     letter-spacing: 0;
     color: var(--text);
-    margin-top: 8px;
+    margin-top: 4px;
   }
   .today-desc {
     font-size: 12px;
     font-weight: 500;
     color: var(--quiet);
-    margin-top: 8px;
-    line-height: 1.5;
-  }
-  .today-spent {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--quiet);
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-  }
-  .today-spent strong {
-    color: var(--text);
-    font-weight: 700;
-    font-size: 14px;
+    margin-top: 4px;
+    line-height: 1.45;
   }
   .today-cta {
     appearance: none;
@@ -796,48 +800,62 @@
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    padding: 9px 14px;
-    min-height: 38px;
+    padding: 8px 14px;
+    min-height: 36px;
     border-radius: 999px;
     cursor: pointer;
-    margin-top: 10px;
+    margin-top: 8px;
     align-self: flex-start;
     transition: transform 120ms ease-out;
   }
   .today-cta:active { transform: scale(.97); }
-  .today-cats-label {
+
+  /* Slim balance bar */
+  .balance-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .balance-main {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .balance-label {
     font-size: 12px;
     font-weight: 600;
     color: var(--quiet);
-    margin-top: 12px;
-  }
-  .today-cats-hint {
-    font-size: 12px;
-    color: var(--faint);
-    margin-top: 12px;
-  }
-  .today-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 7px;
-  }
-  .today-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--fill);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 999px;
     white-space: nowrap;
   }
-  .today-chip.over {
-    background: var(--red-bg);
-    color: var(--red);
+  .balance-figure {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
+  .balance-figure .unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-left: 1px;
+  }
+  .balance-sub {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .balance-sub strong { font-weight: 700; color: var(--text); }
+  .balance-sub .bal-in strong { color: var(--green); }
+  .balance-count { color: var(--faint); }
   @media (prefers-color-scheme: dark) {
     .today-card {
       background: linear-gradient(135deg, var(--card) 0%, #15261D 100%);
@@ -909,6 +927,17 @@
     padding-top: 4px;
   }
   .goal-total strong { color: var(--text); font-size: 15px; }
+  .goal-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .goal-actions .sheet-btn,
+  .goal-actions .submit-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
   .settings-btn-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1006,35 +1035,31 @@
 <body>
 <div class="wrap">
   <header class="topbar">
-    <div class="topbar-title">가계부</div>
+    <div class="topbar-left">
+      <h1 class="topbar-title">가계부</h1>
+      <span class="topbar-period" id="periodLabel"></span>
+    </div>
     <button type="button" class="icon-btn" id="btnSettings" aria-label="설정">
       <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
   </header>
 
-  <section class="card today-card" id="todayCard" aria-label="오늘 요약">
-    <div class="today-head">
-      <h2 class="today-label">오늘 쓸 수 있는 돈</h2>
-      <span class="today-date" id="todayDateLabel"></span>
-    </div>
-    <div id="todayBody"></div>
-  </section>
-
   <div class="grid-top">
-    <section class="summary-card" aria-label="지출 요약">
-      <div class="summary-head">
-        <span class="summary-label">남은 돈 (입금 - 지출)</span>
-        <span class="summary-month" id="entryCountLabel">0건</span>
+    <section class="card today-card" id="todayCard" aria-label="오늘 요약">
+      <div class="today-head">
+        <h2 class="today-label">오늘 쓸 돈</h2>
+        <span class="today-badge" id="todayBadge"></span>
       </div>
-      <div class="summary-figure" id="netTotal">0<span class="unit">원</span></div>
-      <div class="summary-stats">
-        <div class="stat-pill">
-          <div class="k">들어온 돈</div>
-          <div class="v" id="incomeTotal">0원</div>
+      <div id="todayBody"></div>
+      <div class="balance-bar" aria-label="전체 잔액">
+        <div class="balance-main">
+          <span class="balance-label">전체 잔액</span>
+          <span class="balance-figure" id="netTotal">0<span class="unit">원</span></span>
         </div>
-        <div class="stat-pill">
-          <div class="k">쓴 돈</div>
-          <div class="v" id="expenseTotal">0원</div>
+        <div class="balance-sub">
+          <span class="bal-in">들어온 <strong id="incomeTotal">+0원</strong></span>
+          <span>쓴 돈 <strong id="expenseTotal">-0원</strong></span>
+          <span class="balance-count" id="entryCountLabel">0건</span>
         </div>
       </div>
     </section>
@@ -1051,13 +1076,7 @@
         <input type="text" class="field" id="inputMemo" placeholder="내역 (예: 점심)" autocomplete="off">
         <input type="text" inputmode="numeric" class="field amount-field" id="inputAmount" placeholder="금액" autocomplete="off">
       </div>
-      <div class="cat-block">
-        <div class="cat-block-head">
-          <span class="cat-block-label">카테고리</span>
-          <span class="cat-block-hint" id="inputCatHint">내역을 쓰면 자동 추천</span>
-        </div>
-        <div class="cat-picker" id="inputCats" role="group" aria-label="카테고리"></div>
-      </div>
+      <div class="cat-picker" id="inputCats" role="group" aria-label="카테고리"></div>
       <div class="quick-amounts">
         <button type="button" class="chip-btn" data-add="1000">+1천</button>
         <button type="button" class="chip-btn" data-add="5000">+5천</button>
@@ -1066,7 +1085,7 @@
       </div>
       <button type="button" class="submit-btn" id="btnAdd">
         <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <span>바로 기록하기</span>
+        <span>기록하기</span>
       </button>
     </section>
   </div>
@@ -1155,7 +1174,7 @@
         <input type="date" class="date-input" id="periodEnd" aria-label="기간 종료일">
       </div>
       <div class="period-actions">
-        <button type="button" class="sheet-btn" id="btnResetPeriod">기본(1일~말일)</button>
+        <button type="button" class="sheet-btn" id="btnResetPeriod">기본(20일~19일)</button>
         <button type="button" class="submit-btn" id="btnSavePeriod">기간 저장</button>
       </div>
     </section>
@@ -1163,7 +1182,10 @@
       <h3 class="settings-label" id="goalSectionLabel">이번 달 카테고리 목표</h3>
       <div class="goal-grid" id="goalInputs"></div>
       <div class="goal-total"><span>합계</span><strong id="goalTotalPreview">0원</strong></div>
-      <button type="button" class="submit-btn" id="btnSaveGoals">목표 저장</button>
+      <div class="goal-actions">
+        <button type="button" class="sheet-btn" id="btnResetGoals">목표 초기화(기본값)</button>
+        <button type="button" class="submit-btn" id="btnSaveGoals">목표 저장</button>
+      </div>
     </section>
     <section class="settings-section">
       <h3 class="settings-label">내역 내보내기</h3>
@@ -1205,6 +1227,17 @@
 (function() {
   // 개인 지출 내역은 공개 저장소에 하드코딩하지 않는다. (#import= 해시로 로컬 localStorage에만 저장)
   const DEFAULT_ENTRIES = [];
+
+  // 목표 미설정 시 기본 카테고리 목표 (합계 900,000원)
+  const DEFAULT_GOALS = {
+    "식비": 300000,
+    "카페": 50000,
+    "교통": 200000,
+    "쇼핑": 100000,
+    "구독": 200000,
+    "고정비": 50000,
+    "기타": 0
+  };
 
   const ITEM_PREFIX = "exp_";
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -1272,16 +1305,28 @@
 
   function loadGoals() {
     const out = {};
-    for (const cat of CATEGORIES) out[cat] = 0;
+    const stored = localStorage.getItem(GOAL_KEY);
+    // 저장된 목표가 없으면 기본값(합계 900,000원)을 사용
+    if (stored === null) {
+      for (const cat of CATEGORIES) out[cat] = DEFAULT_GOALS[cat] || 0;
+      return out;
+    }
     try {
-      const raw = JSON.parse(localStorage.getItem(GOAL_KEY) || "{}");
+      const raw = JSON.parse(stored);
       if (raw && typeof raw === "object") {
         for (const cat of CATEGORIES) {
-          const n = Number(raw[cat]);
-          if (isFinite(n) && n > 0) out[cat] = Math.round(n);
+          if (Object.prototype.hasOwnProperty.call(raw, cat)) {
+            const n = Number(raw[cat]);
+            if (isFinite(n) && n >= 0) out[cat] = Math.round(n);
+            else out[cat] = 0;
+          } else {
+            out[cat] = DEFAULT_GOALS[cat] || 0;
+          }
         }
+        return out;
       }
     } catch (e) {}
+    for (const cat of CATEGORIES) out[cat] = DEFAULT_GOALS[cat] || 0;
     return out;
   }
 
@@ -1293,7 +1338,11 @@
     localStorage.setItem(GOAL_KEY, JSON.stringify(out));
   }
 
-  // 기간 설정(gagebu_period_v1) — 미설정 시 기기 로컬 기준 이번 달 1일~말일
+  function clearGoals() {
+    localStorage.removeItem(GOAL_KEY);
+  }
+
+  // 기간 설정(gagebu_period_v1) — 미설정 시 기기 로컬 기준 20일~다음 달 19일
   const PERIOD_KEY = "gagebu_period_v1";
 
   function isValidIsoDate(s) {
@@ -1321,11 +1370,25 @@
     localStorage.removeItem(PERIOD_KEY);
   }
 
+  // 기본 기간: 20일 ~ 다음 달 19일 (기기 로컬 today 기준)
+  //  - 20일 이후: 이번 달 20일 ~ 다음 달 19일
+  //  - 20일 전: 지난 달 20일 ~ 이번 달 19일
   function defaultPeriod(dateStr) {
-    const [y, m] = dateStr.split("-").map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
+    const [y, m, d] = dateStr.split("-").map(Number);
     const pad = n => String(n).padStart(2, "0");
-    return { start: `${y}-${pad(m)}-01`, end: `${y}-${pad(m)}-${pad(lastDay)}` };
+    let startY = y;
+    let startM = m;
+    if (d < 20) {
+      startM = m - 1;
+      if (startM < 1) { startM = 12; startY = y - 1; }
+    }
+    let endY = startY;
+    let endM = startM + 1;
+    if (endM > 12) { endM = 1; endY = startY + 1; }
+    return {
+      start: `${startY}-${pad(startM)}-20`,
+      end: `${endY}-${pad(endM)}-19`
+    };
   }
 
   function activePeriod() {
@@ -1452,13 +1515,13 @@
   const btnDelete = document.getElementById("btnDelete");
   const toastEl = document.getElementById("toast");
   const inputCatsEl = document.getElementById("inputCats");
-  const inputCatHint = document.getElementById("inputCatHint");
   const editCatsEl = document.getElementById("editCats");
   const catRoot = document.getElementById("catRoot");
   const catTotalLabel = document.getElementById("catTotalLabel");
   const dailyRoot = document.getElementById("dailyRoot");
   const dailyScopeLabel = document.getElementById("dailyScopeLabel");
-  const todayDateLabel = document.getElementById("todayDateLabel");
+  const periodLabel = document.getElementById("periodLabel");
+  const todayBadge = document.getElementById("todayBadge");
   const todayBody = document.getElementById("todayBody");
   const btnSettings = document.getElementById("btnSettings");
   const settingsBackdrop = document.getElementById("settingsBackdrop");
@@ -1466,6 +1529,7 @@
   const goalInputsEl = document.getElementById("goalInputs");
   const goalTotalPreview = document.getElementById("goalTotalPreview");
   const btnSaveGoals = document.getElementById("btnSaveGoals");
+  const btnResetGoals = document.getElementById("btnResetGoals");
   const goalSectionLabel = document.getElementById("goalSectionLabel");
   const periodStart = document.getElementById("periodStart");
   const periodEnd = document.getElementById("periodEnd");
@@ -1549,9 +1613,6 @@
       inputCatTouched = true;
       refreshInputCats();
     });
-    if (inputCatHint) {
-      inputCatHint.textContent = inputCatTouched ? "직접 선택" : "내역을 쓰면 자동 추천";
-    }
   }
 
   function refreshEditCats() {
@@ -1719,8 +1780,11 @@
       grand += val;
     }
     if (catTotalLabel) {
-      const scope = selectedDateFilter === "ALL" ? "전체" : formatDateLabel(selectedDateFilter);
-      catTotalLabel.textContent = `${scope} · ${grand > 0 ? "-" : ""}${formatNumber(grand)}원`;
+      let goalTotal = 0;
+      for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
+      catTotalLabel.textContent = goalTotal > 0
+        ? `목표 ${formatNumber(goalTotal)}원 · 쓴 돈 ${formatNumber(grand)}원`
+        : `쓴 돈 ${formatNumber(grand)}원`;
     }
     catRoot.innerHTML = "";
     const spentRows = Array.from(totals.entries())
@@ -1780,14 +1844,13 @@
         const left = goal - spentThisMonth;
         const goalEl = document.createElement("span");
         goalEl.className = "cat-goal";
-        goalEl.appendChild(document.createTextNode(`목표 ${formatNumber(goal)}원 · `));
         if (left < 0) {
           const over = document.createElement("span");
           over.className = "over";
           over.textContent = `${formatNumber(-left)}원 초과`;
           goalEl.appendChild(over);
         } else {
-          goalEl.appendChild(document.createTextNode(`남은 ${formatNumber(left)}원`));
+          goalEl.textContent = `남은 ${formatNumber(left)}원`;
         }
         btn.appendChild(goalEl);
       }
@@ -1863,9 +1926,7 @@
     entryCountLabel.textContent = `${entries.length}건`;
 
     const today = todayStr();
-    const storedPeriod = loadPeriod();
-    const customPeriod = !!storedPeriod;
-    const period = storedPeriod || defaultPeriod(today);
+    const period = activePeriod();
     const goals = loadGoals();
     let goalTotal = 0;
     for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
@@ -1889,7 +1950,6 @@
       monthByCat,
       today,
       period,
-      customPeriod,
       remainingDays: remainingDaysInPeriod(period, today)
     });
     if (emptyImportCard) {
@@ -2028,30 +2088,42 @@
     }
   }
 
-  function buildTodaySpentRow(todaySpent) {
-    const row = document.createElement("div");
-    row.className = "today-spent";
-    row.appendChild(document.createTextNode("오늘 쓴 돈 "));
-    const strong = document.createElement("strong");
-    strong.textContent = `${formatNumber(todaySpent)}원`;
-    row.appendChild(strong);
-    return row;
+  function buildTodayMeta(todaySpent, middle, suffix) {
+    const parts = [`오늘 ${formatNumber(todaySpent)}원`];
+    if (middle) parts.push(middle);
+    if (suffix) parts.push(suffix);
+    const desc = document.createElement("div");
+    desc.className = "today-desc";
+    desc.textContent = parts.join(" · ");
+    return desc;
   }
 
   function renderTodayCard(ctx) {
     if (!todayBody) return;
-    const { goals, goalTotal, monthSpent, todaySpent, monthByCat, today, remainingDays, period, customPeriod } = ctx;
-    if (todayDateLabel) todayDateLabel.textContent = formatTodayLabel(today);
+    const { goalTotal, monthSpent, todaySpent, remainingDays, period } = ctx;
+
+    if (periodLabel) periodLabel.textContent = formatPeriodLabel(period);
+
+    if (todayBadge) {
+      if (goalTotal <= 0) {
+        todayBadge.hidden = true;
+        todayBadge.textContent = "";
+      } else {
+        todayBadge.hidden = false;
+        todayBadge.textContent = remainingDays > 0 ? `D-${remainingDays}` : "종료";
+        todayBadge.setAttribute("aria-label", remainingDays > 0 ? `${remainingDays}일 남음` : "기간 종료");
+      }
+    }
+
     todayBody.innerHTML = "";
 
     const remaining = goalTotal - monthSpent;
-    const periodLabel = formatPeriodLabel(period);
-    const goalScopeText = customPeriod ? `${periodLabel} 목표` : "이번 달 목표";
+    const daysText = remainingDays > 0 ? `${remainingDays}일 남음` : "";
 
     if (goalTotal <= 0) {
       const msg = document.createElement("div");
       msg.className = "today-figure empty-msg";
-      msg.textContent = "목표를 세우면 오늘 쓸 수 있는 금액을 알려드려요";
+      msg.textContent = "목표를 세우면 오늘 쓸 돈을 알려드려요";
       todayBody.appendChild(msg);
 
       const btn = document.createElement("button");
@@ -2062,78 +2134,41 @@
       btn.addEventListener("click", () => openSettings({ focusGoal: true }));
       todayBody.appendChild(btn);
 
-      todayBody.appendChild(buildTodaySpentRow(todaySpent));
+      todayBody.appendChild(buildTodayMeta(todaySpent, daysText, ""));
+      return;
+    }
 
-      const hint = document.createElement("div");
-      hint.className = "today-cats-hint";
-      hint.textContent = "목표를 설정하면 카테고리별 잔액이 보여요";
-      todayBody.appendChild(hint);
+    if (remainingDays <= 0) {
+      const fig = document.createElement("div");
+      fig.className = "today-figure empty-msg";
+      fig.textContent = "기간이 끝났어요";
+      todayBody.appendChild(fig);
+      const mid = remaining > 0
+        ? `잔액 ${formatNumber(remaining)}원`
+        : `초과 ${formatNumber(-remaining)}원`;
+      todayBody.appendChild(buildTodayMeta(todaySpent, mid, ""));
       return;
     }
 
     if (remaining <= 0) {
       const fig = document.createElement("div");
       fig.className = "today-figure over";
-      fig.textContent = `${customPeriod ? periodLabel + " " : "이번 달 "}목표를 다 썼어요 (초과 ${formatNumber(Math.max(0, -remaining))}원)`;
+      fig.textContent = "목표를 다 썼어요";
       todayBody.appendChild(fig);
-
-      const desc = document.createElement("div");
-      desc.className = "today-desc";
-      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 초과 ${formatNumber(Math.max(0, -remaining))}원 · 남은 ${remainingDays}일`;
-      todayBody.appendChild(desc);
-    } else if (remainingDays <= 0) {
-      const fig = document.createElement("div");
-      fig.className = "today-figure empty-msg";
-      fig.textContent = "기간이 끝났어요";
-      todayBody.appendChild(fig);
-
-      const desc = document.createElement("div");
-      desc.className = "today-desc";
-      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 0일`;
-      todayBody.appendChild(desc);
-    } else {
-      const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
-      const fig = document.createElement("div");
-      fig.className = "today-figure";
-      fig.appendChild(document.createTextNode(formatNumber(perDay)));
-      const unit = document.createElement("span");
-      unit.className = "unit";
-      unit.textContent = "원";
-      fig.appendChild(unit);
-      todayBody.appendChild(fig);
-
-      const desc = document.createElement("div");
-      desc.className = "today-desc";
-      desc.textContent = `${goalScopeText} ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 ${remainingDays}일`;
-      todayBody.appendChild(desc);
+      todayBody.appendChild(buildTodayMeta(todaySpent, `초과 ${formatNumber(-remaining)}원`, daysText));
+      return;
     }
 
-    todayBody.appendChild(buildTodaySpentRow(todaySpent));
-
-    const catsLabel = document.createElement("div");
-    catsLabel.className = "today-cats-label";
-    catsLabel.textContent = "카테고리별 남은 목표";
-    todayBody.appendChild(catsLabel);
-
-    const chips = document.createElement("div");
-    chips.className = "today-chips";
-    for (const cat of CATEGORIES) {
-      const goal = goals[cat] || 0;
-      if (goal <= 0) continue;
-      const spent = monthByCat.get(cat) || 0;
-      const left = goal - spent;
-      const chip = document.createElement("span");
-      chip.className = "today-chip" + (left < 0 ? " over" : "");
-      const dot = document.createElement("i");
-      dot.className = "cat-dot";
-      dot.style.background = CAT_COLORS[cat] || CAT_COLORS["기타"];
-      chip.appendChild(dot);
-      chip.appendChild(document.createTextNode(
-        left < 0 ? `${cat} ${formatNumber(-left)} 초과` : `${cat} ${formatNumber(left)}`
-      ));
-      chips.appendChild(chip);
-    }
-    todayBody.appendChild(chips);
+    const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
+    const fig = document.createElement("div");
+    fig.className = "today-figure";
+    fig.appendChild(document.createTextNode(formatNumber(perDay)));
+    const unit = document.createElement("span");
+    unit.className = "unit";
+    unit.textContent = "원";
+    fig.appendChild(unit);
+    todayBody.appendChild(fig);
+    todayBody.appendChild(buildTodayMeta(todaySpent, `잔액 ${formatNumber(remaining)}원`, daysText));
   }
 
   function decodeImportPayload(raw) {
@@ -2311,10 +2346,7 @@
 
   function refreshSettingsLabels() {
     if (!goalSectionLabel) return;
-    const stored = loadPeriod();
-    goalSectionLabel.textContent = stored
-      ? `${formatPeriodLabel(stored)} 카테고리 목표`
-      : "이번 달 카테고리 목표";
+    goalSectionLabel.textContent = `${formatPeriodLabel(activePeriod())} 카테고리 목표`;
   }
 
   function openSettings(opts) {
@@ -2448,6 +2480,15 @@
     showToast("목표를 저장했어요");
   });
 
+  if (btnResetGoals) {
+    btnResetGoals.addEventListener("click", () => {
+      clearGoals();
+      renderGoalInputs();
+      render();
+      showToast("기본 목표(900,000원)로 돌렸어요");
+    });
+  }
+
   if (btnSavePeriod) {
     btnSavePeriod.addEventListener("click", () => {
       const start = periodStart ? periodStart.value : "";
@@ -2477,7 +2518,7 @@
       fillPeriodInputs();
       closeSettings();
       render();
-      showToast("이번 달 1일~말일로 돌렸어요");
+      showToast("기본 기간(20일~19일)으로 돌렸어요");
     });
   }
 
