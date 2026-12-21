@@ -3,9 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="가계부">
 <meta name="theme-color" content="#14181F">
 <title>가계부 12.18~</title>
 <style>
@@ -699,10 +696,300 @@
     white-space: nowrap;
   }
   .daily-amt.zero { color: var(--quiet); }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px;
+  }
+  .topbar-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .topbar .icon-btn { width: 40px; height: 40px; }
+
+  /* Today Summary (screen hero) */
+  .today-card {
+    background: linear-gradient(135deg, var(--card) 0%, #EBF8F0 100%);
+    box-shadow: inset 0 0 0 1.5px rgb(22 138 74 / .24);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .today-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .today-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin: 0;
+  }
+  .today-date {
+    font-size: 12px;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .today-figure {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-top: 8px;
+    color: var(--green);
+  }
+  .today-figure .unit {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-left: 2px;
+  }
+  .today-figure.over {
+    font-size: 18px;
+    color: var(--red);
+    letter-spacing: -0.01em;
+    margin-top: 10px;
+  }
+  .today-figure.empty-msg {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0;
+    color: var(--text);
+    margin-top: 8px;
+  }
+  .today-desc {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--quiet);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .today-spent {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .today-spent strong {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .today-cta {
+    appearance: none;
+    border: 0;
+    background: var(--key);
+    color: var(--on-key);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    min-height: 38px;
+    border-radius: 999px;
+    cursor: pointer;
+    margin-top: 10px;
+    align-self: flex-start;
+    transition: transform 120ms ease-out;
+  }
+  .today-cta:active { transform: scale(.97); }
+  .today-cats-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-top: 12px;
+  }
+  .today-cats-hint {
+    font-size: 12px;
+    color: var(--faint);
+    margin-top: 12px;
+  }
+  .today-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .today-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .today-chip.over {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+  @media (prefers-color-scheme: dark) {
+    .today-card {
+      background: linear-gradient(135deg, var(--card) 0%, #15261D 100%);
+      box-shadow: inset 0 0 0 1.5px rgb(74 222 128 / .24);
+    }
+  }
+
+  /* Category goal line */
+  .cat-goal {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--quiet);
+    line-height: 1.35;
+  }
+  .cat-goal .over {
+    color: var(--red);
+    font-weight: 700;
+  }
+
+  /* Settings Sheet */
+  .settings-sheet {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 14px;
+  }
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-section + .settings-section {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .settings-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin: 0;
+  }
+  .goal-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .goal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-row .cat-name { min-width: 62px; font-size: 14px; }
+  .goal-field {
+    flex: 1;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 14px;
+    text-align: right;
+    font-weight: 600;
+  }
+  .goal-unit { font-size: 12px; color: var(--quiet); flex-shrink: 0; width: 14px; }
+  .goal-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    padding-top: 4px;
+  }
+  .goal-total strong { color: var(--text); font-size: 15px; }
+  .settings-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sheet-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .sheet-btn:active { transform: scale(.97); }
+  .sheet-btn.wide { width: 100%; }
+  .sheet-note {
+    font-size: 13px;
+    color: var(--quiet);
+    margin: 0;
+    line-height: 1.5;
+  }
+  .code-area {
+    resize: none;
+    min-height: 128px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.45;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+  .sheet-actions.single { grid-template-columns: 1fr; }
+  #codeBackdrop { z-index: 50; }
+
+  /* Empty storage notice */
+  .empty-import {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .empty-import[hidden] { display: none; }
+  .empty-import p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--quiet);
+  }
+  .empty-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .empty-import-actions .sheet-btn { min-height: 40px; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <header class="topbar">
+    <div class="topbar-title">가계부</div>
+    <button type="button" class="icon-btn" id="btnSettings" aria-label="설정">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="card today-card" id="todayCard" aria-label="오늘 요약">
+    <div class="today-head">
+      <h2 class="today-label">오늘 쓸 수 있는 돈</h2>
+      <span class="today-date" id="todayDateLabel"></span>
+    </div>
+    <div id="todayBody"></div>
+  </section>
+
   <div class="grid-top">
     <section class="summary-card" aria-label="지출 요약">
       <div class="summary-head">
@@ -777,6 +1064,13 @@
       <h1 class="list-title">메모장 내역</h1>
       <button type="button" class="copy-btn" id="btnCopy">텍스트로 보기</button>
     </div>
+    <div class="empty-import" id="emptyImportCard" hidden>
+      <p>이 저장 공간에 내역이 없어요. 이전에 쓰던 화면에서 '내역 코드 복사'를 누른 뒤 여기서 '클립보드에서 불러오기'를 눌러 주세요.</p>
+      <div class="empty-import-actions">
+        <button type="button" class="sheet-btn" id="btnEmptyClip">클립보드에서 불러오기</button>
+        <button type="button" class="sheet-btn" id="btnEmptyCode">코드로 불러오기</button>
+      </div>
+    </div>
     <div class="filter-strip" id="filterStrip"></div>
     <div id="plainBox" style="display:none; background:var(--fill); border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px; line-height:1.55; white-space:pre-wrap; user-select:text; -webkit-user-select:text;"></div>
     <div id="listRoot"></div>
@@ -811,6 +1105,54 @@
     <div class="sheet-actions">
       <button type="button" class="delete-btn" id="btnDelete">삭제</button>
       <button type="button" class="submit-btn" id="btnSaveEdit">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="settingsBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet settings-sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="settingsTitle">설정</h2>
+      <button type="button" class="icon-btn" id="btnCloseSettings" aria-label="닫기">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <section class="settings-section" id="goalSection">
+      <h3 class="settings-label">이번 달 카테고리 목표</h3>
+      <div class="goal-grid" id="goalInputs"></div>
+      <div class="goal-total"><span>합계</span><strong id="goalTotalPreview">0원</strong></div>
+      <button type="button" class="submit-btn" id="btnSaveGoals">목표 저장</button>
+    </section>
+    <section class="settings-section">
+      <h3 class="settings-label">내역 내보내기</h3>
+      <div class="settings-btn-row">
+        <button type="button" class="sheet-btn" id="btnExportCsv">CSV 다운로드</button>
+        <button type="button" class="sheet-btn" id="btnExportJson">JSON 백업</button>
+      </div>
+    </section>
+    <section class="settings-section">
+      <h3 class="settings-label">불러오기 · 백업</h3>
+      <div class="settings-btn-row">
+        <button type="button" class="sheet-btn" id="btnImportClip">클립보드에서 불러오기</button>
+        <button type="button" class="sheet-btn" id="btnImportCode">코드로 불러오기</button>
+      </div>
+      <button type="button" class="sheet-btn wide" id="btnCopyCode">내역 코드 복사</button>
+    </section>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="codeBackdrop" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="codeTitle">코드로 불러오기</h2>
+      <button type="button" class="icon-btn" id="btnCloseCode" aria-label="닫기">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="sheet-note" id="codeNote" style="display:none;"></p>
+    <textarea class="field code-area" id="codeInput" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="백업 코드나 #import= 링크를 붙여넣어 주세요"></textarea>
+    <div class="sheet-actions single" id="codeActions">
+      <button type="button" class="submit-btn" id="btnDoImport">불러오기</button>
     </div>
   </div>
 </div>
@@ -884,6 +1226,65 @@
     return "0";
   }
 
+  const GOAL_KEY = "gagebu_goal_v1";
+
+  function loadGoals() {
+    const out = {};
+    for (const cat of CATEGORIES) out[cat] = 0;
+    try {
+      const raw = JSON.parse(localStorage.getItem(GOAL_KEY) || "{}");
+      if (raw && typeof raw === "object") {
+        for (const cat of CATEGORIES) {
+          const n = Number(raw[cat]);
+          if (isFinite(n) && n > 0) out[cat] = Math.round(n);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function saveGoals(goals) {
+    const out = {};
+    for (const cat of CATEGORIES) {
+      out[cat] = goals[cat] > 0 ? Math.round(goals[cat]) : 0;
+    }
+    localStorage.setItem(GOAL_KEY, JSON.stringify(out));
+  }
+
+  function remainingDaysInMonth(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    return Math.max(1, lastDay - d + 1);
+  }
+
+  function formatTodayLabel(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return `${m}월 ${d}일 ${WEEKDAYS[dt.getDay()]}`;
+  }
+
+  function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function serializeEntries(entries) {
+    return entries.map(e => ({
+      id: e.id,
+      date: e.date,
+      memo: e.memo,
+      amount: e.amount,
+      cat: e.cat,
+      order: typeof e.order === "number" ? e.order : 0
+    }));
+  }
+
+  function encodeBackupCode(entries) {
+    return toBase64Url(JSON.stringify(serializeEntries(entries)));
+  }
+
   function loadEntries() {
     const map = new Map();
     for (const item of DEFAULT_ENTRIES) {
@@ -929,6 +1330,7 @@
   let inputCatTouched = false;
   let editCat = "기타";
   let editCatTouched = false;
+  const initialHashImport = (window.location.hash || "").indexOf("#import=") !== -1;
 
   const inputDate = document.getElementById("inputDate");
   const inputMemo = document.getElementById("inputMemo");
@@ -961,6 +1363,29 @@
   const catTotalLabel = document.getElementById("catTotalLabel");
   const dailyRoot = document.getElementById("dailyRoot");
   const dailyScopeLabel = document.getElementById("dailyScopeLabel");
+  const todayDateLabel = document.getElementById("todayDateLabel");
+  const todayBody = document.getElementById("todayBody");
+  const btnSettings = document.getElementById("btnSettings");
+  const settingsBackdrop = document.getElementById("settingsBackdrop");
+  const btnCloseSettings = document.getElementById("btnCloseSettings");
+  const goalInputsEl = document.getElementById("goalInputs");
+  const goalTotalPreview = document.getElementById("goalTotalPreview");
+  const btnSaveGoals = document.getElementById("btnSaveGoals");
+  const btnExportCsv = document.getElementById("btnExportCsv");
+  const btnExportJson = document.getElementById("btnExportJson");
+  const btnImportClip = document.getElementById("btnImportClip");
+  const btnImportCode = document.getElementById("btnImportCode");
+  const btnCopyCode = document.getElementById("btnCopyCode");
+  const codeBackdrop = document.getElementById("codeBackdrop");
+  const codeTitle = document.getElementById("codeTitle");
+  const codeNote = document.getElementById("codeNote");
+  const codeInput = document.getElementById("codeInput");
+  const btnCloseCode = document.getElementById("btnCloseCode");
+  const btnDoImport = document.getElementById("btnDoImport");
+  const codeActions = document.getElementById("codeActions");
+  const emptyImportCard = document.getElementById("emptyImportCard");
+  const btnEmptyClip = document.getElementById("btnEmptyClip");
+  const btnEmptyCode = document.getElementById("btnEmptyCode");
 
   inputDate.value = todayStr();
 
@@ -1182,8 +1607,9 @@
     showToast("길게 눌러 복사하세요");
   });
 
-  function renderCategoryCard(scopeEntries) {
+  function renderCategoryCard(scopeEntries, goals, monthByCat) {
     if (!catRoot) return;
+    goals = goals || {};
     const totals = new Map();
     let grand = 0;
     for (const e of scopeEntries) {
@@ -1197,9 +1623,13 @@
       catTotalLabel.textContent = `${scope} · ${grand > 0 ? "-" : ""}${formatNumber(grand)}원`;
     }
     catRoot.innerHTML = "";
-    const sorted = Array.from(totals.entries())
+    const spentRows = Array.from(totals.entries())
       .filter(([, v]) => v > 0)
       .sort((a, b) => b[1] - a[1]);
+    const goalOnlyRows = CATEGORIES
+      .filter(cat => !(totals.get(cat) > 0) && (goals[cat] || 0) > 0)
+      .map(cat => [cat, 0]);
+    const sorted = spentRows.concat(goalOnlyRows);
     if (!sorted.length) {
       catRoot.innerHTML = `<div class="empty">지출 내역이 없어요</div>`;
       return;
@@ -1209,6 +1639,7 @@
       const pctText = `${Math.round(ratio)}%`;
       const color = CAT_COLORS[cat] || CAT_COLORS["기타"];
       const active = selectedCatFilter === cat;
+      const goal = goals[cat] || 0;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cat-row" + (active ? " active" : "");
@@ -1226,7 +1657,7 @@
       name.appendChild(document.createTextNode(cat));
       const amt = document.createElement("span");
       amt.className = "cat-amt";
-      amt.textContent = `-${formatNumber(sum)}원`;
+      amt.textContent = sum > 0 ? `-${formatNumber(sum)}원` : "0원";
       const pct = document.createElement("span");
       pct.className = "cat-pct";
       pct.textContent = pctText;
@@ -1243,6 +1674,24 @@
 
       btn.appendChild(top);
       btn.appendChild(bar);
+
+      if (goal > 0) {
+        const spentThisMonth = (monthByCat && monthByCat.get(cat)) || 0;
+        const left = goal - spentThisMonth;
+        const goalEl = document.createElement("span");
+        goalEl.className = "cat-goal";
+        goalEl.appendChild(document.createTextNode(`목표 ${formatNumber(goal)}원 · `));
+        if (left < 0) {
+          const over = document.createElement("span");
+          over.className = "over";
+          over.textContent = `${formatNumber(-left)}원 초과`;
+          goalEl.appendChild(over);
+        } else {
+          goalEl.appendChild(document.createTextNode(`남은 ${formatNumber(left)}원`));
+        }
+        btn.appendChild(goalEl);
+      }
+
       btn.addEventListener("click", () => {
         selectedCatFilter = selectedCatFilter === cat ? "ALL" : cat;
         render();
@@ -1313,6 +1762,36 @@
     incomeTotalEl.textContent = `+${formatNumber(incomeSum)}원`;
     entryCountLabel.textContent = `${entries.length}건`;
 
+    const today = todayStr();
+    const monthKey = today.slice(0, 7);
+    const goals = loadGoals();
+    let goalTotal = 0;
+    for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
+    let monthSpent = 0;
+    let todaySpent = 0;
+    const monthByCat = new Map();
+    for (const e of entries) {
+      if (e.amount >= 0) continue;
+      const v = Math.abs(e.amount);
+      if (e.date.slice(0, 7) === monthKey) {
+        monthSpent += v;
+        monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
+      }
+      if (e.date === today) todaySpent += v;
+    }
+    renderTodayCard({
+      goals,
+      goalTotal,
+      monthSpent,
+      todaySpent,
+      monthByCat,
+      today,
+      remainingDays: remainingDaysInMonth(today)
+    });
+    if (emptyImportCard) {
+      emptyImportCard.hidden = !(entries.length === 0 && !initialHashImport);
+    }
+
     const dates = Array.from(new Set(entries.map(e => e.date)));
     if (selectedDateFilter !== "ALL" && !dates.includes(selectedDateFilter)) {
       selectedDateFilter = "ALL";
@@ -1329,7 +1808,7 @@
       ? entries
       : entries.filter(e => e.cat === selectedCatFilter);
 
-    renderCategoryCard(dateScoped);
+    renderCategoryCard(dateScoped, goals, monthByCat);
     renderDailyCard(catScoped);
 
     filterStrip.innerHTML = "";
@@ -1445,10 +1924,119 @@
     }
   }
 
+  function buildTodaySpentRow(todaySpent) {
+    const row = document.createElement("div");
+    row.className = "today-spent";
+    row.appendChild(document.createTextNode("오늘 쓴 돈 "));
+    const strong = document.createElement("strong");
+    strong.textContent = `${formatNumber(todaySpent)}원`;
+    row.appendChild(strong);
+    return row;
+  }
+
+  function renderTodayCard(ctx) {
+    if (!todayBody) return;
+    const { goals, goalTotal, monthSpent, todaySpent, monthByCat, today, remainingDays } = ctx;
+    if (todayDateLabel) todayDateLabel.textContent = formatTodayLabel(today);
+    todayBody.innerHTML = "";
+
+    const remaining = goalTotal - monthSpent;
+
+    if (goalTotal <= 0) {
+      const msg = document.createElement("div");
+      msg.className = "today-figure empty-msg";
+      msg.textContent = "목표를 세우면 오늘 쓸 수 있는 금액을 알려드려요";
+      todayBody.appendChild(msg);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "today-cta";
+      btn.id = "btnTodayGoal";
+      btn.textContent = "목표 설정";
+      btn.addEventListener("click", () => openSettings({ focusGoal: true }));
+      todayBody.appendChild(btn);
+
+      todayBody.appendChild(buildTodaySpentRow(todaySpent));
+
+      const hint = document.createElement("div");
+      hint.className = "today-cats-hint";
+      hint.textContent = "목표를 설정하면 카테고리별 잔액이 보여요";
+      todayBody.appendChild(hint);
+      return;
+    }
+
+    if (remaining <= 0) {
+      const fig = document.createElement("div");
+      fig.className = "today-figure over";
+      fig.textContent = `이번 달 목표를 다 썼어요 (초과 ${formatNumber(Math.max(0, -remaining))}원)`;
+      todayBody.appendChild(fig);
+
+      const desc = document.createElement("div");
+      desc.className = "today-desc";
+      desc.textContent = `이번 달 목표 ${formatNumber(goalTotal)}원 · 초과 ${formatNumber(Math.max(0, -remaining))}원 · 남은 ${remainingDays}일`;
+      todayBody.appendChild(desc);
+    } else {
+      const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
+      const fig = document.createElement("div");
+      fig.className = "today-figure";
+      fig.appendChild(document.createTextNode(formatNumber(perDay)));
+      const unit = document.createElement("span");
+      unit.className = "unit";
+      unit.textContent = "원";
+      fig.appendChild(unit);
+      todayBody.appendChild(fig);
+
+      const desc = document.createElement("div");
+      desc.className = "today-desc";
+      desc.textContent = `이번 달 목표 ${formatNumber(goalTotal)}원 · 남은 ${formatNumber(remaining)}원 · 남은 ${remainingDays}일`;
+      todayBody.appendChild(desc);
+    }
+
+    todayBody.appendChild(buildTodaySpentRow(todaySpent));
+
+    const catsLabel = document.createElement("div");
+    catsLabel.className = "today-cats-label";
+    catsLabel.textContent = "카테고리별 남은 목표";
+    todayBody.appendChild(catsLabel);
+
+    const chips = document.createElement("div");
+    chips.className = "today-chips";
+    for (const cat of CATEGORIES) {
+      const goal = goals[cat] || 0;
+      if (goal <= 0) continue;
+      const spent = monthByCat.get(cat) || 0;
+      const left = goal - spent;
+      const chip = document.createElement("span");
+      chip.className = "today-chip" + (left < 0 ? " over" : "");
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = CAT_COLORS[cat] || CAT_COLORS["기타"];
+      chip.appendChild(dot);
+      chip.appendChild(document.createTextNode(
+        left < 0 ? `${cat} ${formatNumber(-left)} 초과` : `${cat} ${formatNumber(left)}`
+      ));
+      chips.appendChild(chip);
+    }
+    todayBody.appendChild(chips);
+  }
+
   function decodeImportPayload(raw) {
-    // 1) URL-safe Base64(UTF-8 JSON) — 해시에는 서버로 전송되지 않음
+    let s = String(raw == null ? "" : raw).trim();
+    if (!s) return null;
+    // 링크가 통째로 붙여넣어진 경우 #import= 뒤만 사용
+    const marker = "#import=";
+    const markerIdx = s.indexOf(marker);
+    if (markerIdx !== -1) s = s.slice(markerIdx + marker.length).trim();
+    if (!s) return null;
+
+    // 1) 날 JSON 배열
     try {
-      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    // 2) URL-safe Base64(UTF-8 JSON) — 해시에는 서버로 전송되지 않음
+    try {
+      const b64 = s.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
       const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
       const bin = atob(padded);
       const bytes = new Uint8Array(bin.length);
@@ -1457,29 +2045,15 @@
       const parsed = JSON.parse(text);
       if (Array.isArray(parsed)) return parsed;
     } catch (e) {}
-    // 2) encodeURIComponent(JSON) 형식도 허용
+    // 3) encodeURIComponent(JSON) 형식도 허용
     try {
-      const parsed = JSON.parse(decodeURIComponent(raw));
+      const parsed = JSON.parse(decodeURIComponent(s));
       if (Array.isArray(parsed)) return parsed;
     } catch (e) {}
     return null;
   }
 
-  function importFromHash() {
-    const hash = window.location.hash || "";
-    if (!hash.startsWith("#import=")) return false;
-    const raw = hash.slice("#import=".length);
-    const items = decodeImportPayload(raw);
-    // 해시를 주소창·방문 기록에서 즉시 제거
-    try {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    } catch (e) {
-      window.location.hash = "";
-    }
-    if (!items) {
-      showToast("불러올 내역을 읽지 못했어요");
-      return false;
-    }
+  function importEntryItems(items) {
     let imported = 0;
     for (const item of items) {
       if (!item || typeof item.id !== "string" || !item.id) continue;
@@ -1501,9 +2075,276 @@
         imported++;
       } catch (e) {}
     }
-    if (imported > 0) showToast(`${imported}건 불러왔어요`);
+    return imported;
+  }
+
+  function importFromHash() {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#import=")) return false;
+    const raw = hash.slice("#import=".length);
+    const items = decodeImportPayload(raw);
+    // 해시를 주소창·방문 기록에서 즉시 제거
+    try {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (e) {
+      window.location.hash = "";
+    }
+    if (!items) {
+      showToast("불러올 내역을 읽지 못했어요");
+      return false;
+    }
+    const imported = importEntryItems(items);
+    showToast(`${imported}건 불러왔어요`);
     return true;
   }
+
+  function csvEscape(value) {
+    const s = String(value == null ? "" : value);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function buildCsv(entries) {
+    const rows = [["날짜", "내역", "카테고리", "금액"]];
+    for (const e of entries) {
+      rows.push([e.date, e.memo, e.cat, String(e.amount)]);
+    }
+    return "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\r\n") + "\r\n";
+  }
+
+  function buildBackupJson(entries) {
+    return JSON.stringify(serializeEntries(entries), null, 2) + "\n";
+  }
+
+  function triggerDownload(filename, content, mime) {
+    try {
+      if (!("download" in HTMLAnchorElement.prototype)) return false;
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 1500);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderGoalInputs() {
+    if (!goalInputsEl) return;
+    const goals = loadGoals();
+    goalInputsEl.innerHTML = "";
+    for (const cat of CATEGORIES) {
+      const row = document.createElement("label");
+      row.className = "goal-row";
+      const name = document.createElement("span");
+      name.className = "cat-name";
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = CAT_COLORS[cat] || CAT_COLORS["기타"];
+      name.appendChild(dot);
+      name.appendChild(document.createTextNode(cat));
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.className = "field goal-field";
+      input.dataset.cat = cat;
+      input.placeholder = "0";
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", `${cat} 월 목표 금액`);
+      input.value = goals[cat] > 0 ? goals[cat].toLocaleString("ko-KR") : "";
+      input.addEventListener("input", () => {
+        formatInputLive(input);
+        updateGoalTotalPreview();
+      });
+      const unit = document.createElement("span");
+      unit.className = "goal-unit";
+      unit.textContent = "원";
+      row.appendChild(name);
+      row.appendChild(input);
+      row.appendChild(unit);
+      goalInputsEl.appendChild(row);
+    }
+    updateGoalTotalPreview();
+  }
+
+  function updateGoalTotalPreview() {
+    if (!goalInputsEl || !goalTotalPreview) return;
+    let total = 0;
+    goalInputsEl.querySelectorAll(".goal-field").forEach(input => {
+      total += parseAmount(input.value);
+    });
+    goalTotalPreview.textContent = `${total.toLocaleString("ko-KR")}원`;
+  }
+
+  let codeSheetMode = "import";
+
+  function openSettings(opts) {
+    renderGoalInputs();
+    settingsBackdrop.classList.add("open");
+    if (opts && opts.focusGoal) {
+      const section = document.getElementById("goalSection");
+      if (section && section.scrollIntoView) {
+        try { section.scrollIntoView({ block: "start" }); } catch (e) {}
+      }
+      const first = goalInputsEl && goalInputsEl.querySelector(".goal-field");
+      if (first) {
+        try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+      }
+    }
+  }
+
+  function closeCodeSheet() {
+    if (codeBackdrop) codeBackdrop.classList.remove("open");
+  }
+
+  function closeSettings() {
+    settingsBackdrop.classList.remove("open");
+    closeCodeSheet();
+  }
+
+  function openCodeSheet(mode, prefill) {
+    codeSheetMode = mode === "copy" ? "copy" : "import";
+    if (codeSheetMode === "copy") {
+      codeTitle.textContent = "내역 코드";
+      codeNote.textContent = "길게 눌러 복사해 주세요";
+      codeNote.style.display = "block";
+      codeInput.value = prefill || "";
+      codeInput.readOnly = true;
+      codeActions.style.display = "none";
+    } else {
+      codeTitle.textContent = "코드로 불러오기";
+      codeNote.textContent = "백업 코드나 #import= 링크를 붙여넣고 불러오기를 누르세요.";
+      codeNote.style.display = "block";
+      codeInput.value = prefill || "";
+      codeInput.readOnly = false;
+      codeActions.style.display = "";
+    }
+    codeBackdrop.classList.add("open");
+    try {
+      codeInput.focus();
+      if (codeSheetMode === "copy") {
+        codeInput.select();
+        codeInput.setSelectionRange(0, codeInput.value.length);
+      } else {
+        codeInput.setSelectionRange(codeInput.value.length, codeInput.value.length);
+      }
+    } catch (e) {}
+  }
+
+  async function copyBackupCode() {
+    const code = encodeBackupCode(loadEntries());
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      }
+    } catch (e) {
+      ok = false;
+    }
+    if (ok) {
+      showToast("복사했어요");
+    } else {
+      openCodeSheet("copy", code);
+    }
+  }
+
+  function handleImportText(raw) {
+    const items = decodeImportPayload(raw);
+    if (!items) {
+      showToast("불러올 내역을 읽지 못했어요");
+      return false;
+    }
+    const imported = importEntryItems(items);
+    closeSettings();
+    render();
+    showToast(`${imported}건 불러왔어요`);
+    return true;
+  }
+
+  async function importFromClipboard() {
+    let text = "";
+    let readOk = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        text = await navigator.clipboard.readText();
+        readOk = true;
+      }
+    } catch (e) {
+      readOk = false;
+    }
+    if (!readOk) {
+      showToast("붙여넣기 창이 열려요");
+      openCodeSheet("import");
+      return;
+    }
+    const items = decodeImportPayload(text);
+    if (!items) {
+      showToast("클립보드에서 백업 코드를 찾지 못했어요");
+      openCodeSheet("import", text);
+      return;
+    }
+    const imported = importEntryItems(items);
+    closeSettings();
+    render();
+    showToast(`${imported}건 불러왔어요`);
+  }
+
+  btnSettings.addEventListener("click", () => openSettings());
+  btnCloseSettings.addEventListener("click", closeSettings);
+  settingsBackdrop.addEventListener("click", e => {
+    if (e.target === settingsBackdrop) closeSettings();
+  });
+
+  btnSaveGoals.addEventListener("click", () => {
+    const goals = {};
+    goalInputsEl.querySelectorAll(".goal-field").forEach(input => {
+      goals[input.dataset.cat] = parseAmount(input.value);
+    });
+    saveGoals(goals);
+    closeSettings();
+    render();
+    showToast("목표를 저장했어요");
+  });
+
+  btnExportCsv.addEventListener("click", () => {
+    const entries = loadEntries();
+    if (!entries.length) {
+      showToast("내보낼 내역이 없어요");
+      return;
+    }
+    const ok = triggerDownload(`가계부_${todayStr()}.csv`, buildCsv(entries), "text/csv;charset=utf-8");
+    showToast(ok ? "CSV로 내보냈어요" : "다운로드가 안 돼요. '내역 코드 복사'를 이용해 주세요");
+  });
+
+  btnExportJson.addEventListener("click", () => {
+    const entries = loadEntries();
+    if (!entries.length) {
+      showToast("내보낼 내역이 없어요");
+      return;
+    }
+    const ok = triggerDownload(`가계부_백업_${todayStr()}.json`, buildBackupJson(entries), "application/json;charset=utf-8");
+    showToast(ok ? "JSON으로 내보냈어요" : "다운로드가 안 돼요. '내역 코드 복사'를 이용해 주세요");
+  });
+
+  btnImportClip.addEventListener("click", importFromClipboard);
+  btnEmptyClip.addEventListener("click", importFromClipboard);
+  btnImportCode.addEventListener("click", () => openCodeSheet("import"));
+  btnEmptyCode.addEventListener("click", () => openCodeSheet("import"));
+  btnCopyCode.addEventListener("click", copyBackupCode);
+  btnDoImport.addEventListener("click", () => handleImportText(codeInput.value));
+  btnCloseCode.addEventListener("click", closeCodeSheet);
+  codeBackdrop.addEventListener("click", e => {
+    if (e.target === codeBackdrop) closeCodeSheet();
+  });
 
   window.addEventListener("hashchange", () => {
     if (importFromHash()) render();
