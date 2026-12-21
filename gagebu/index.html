@@ -22,6 +22,7 @@
     --green: #168A4A;
     --red-bg: rgb(217 56 58 / .10);
     --green-bg: rgb(22 138 74 / .10);
+    --line: rgb(0 0 0 / .07);
     --shadow: 0 8px 28px rgb(0 0 0 / .14);
   }
   @media (prefers-color-scheme: dark) {
@@ -38,6 +39,7 @@
       --green: #4ADE80;
       --red-bg: rgb(255 107 107 / .14);
       --green-bg: rgb(74 222 128 / .14);
+    --line: rgb(255 255 255 / .09);
     }
   }
   * { box-sizing: border-box; }
@@ -60,6 +62,12 @@
     flex-direction: column;
     gap: 14px;
   }
+  .grid-top,
+  .grid-mid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
   @media (min-width: 700px) {
     .grid-top {
       display: grid;
@@ -67,11 +75,12 @@
       gap: 14px;
       align-items: start;
     }
-  }
-  .grid-top {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
   }
   .card {
     background: var(--card);
@@ -330,12 +339,47 @@
   .day-group:first-child { margin-top: 0; }
   .day-header {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    padding: 6px 2px;
+    gap: 8px;
+    padding: 8px 2px 4px;
     font-size: 13px;
     font-weight: 600;
     color: var(--quiet);
+  }
+  .day-date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .day-sums {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .day-expense {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .day-income {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .row-cat {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
   .row {
     display: flex;
@@ -475,6 +519,186 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+
+  /* Category & Daily Summary */
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .card-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .cat-block {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .cat-block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cat-block-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .cat-block-hint {
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .cat-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cat-chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    min-height: 44px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 120ms ease-out, background 120ms ease-out;
+  }
+  .cat-chip:active { transform: scale(.97); }
+  .cat-chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .cat-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cat-row {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    padding: 9px 10px;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms ease-out;
+  }
+  .cat-row + .cat-row { margin-top: 2px; }
+  .cat-row:active { background: var(--fill); }
+  .cat-row.active {
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1.5px var(--key);
+  }
+  .cat-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .cat-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 62px;
+  }
+  .cat-amt {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .cat-pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    width: 38px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cat-bar {
+    display: block;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+  .cat-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    transition: width 220ms ease-out;
+  }
+  .daily-row {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    padding: 10px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms ease-out;
+  }
+  .daily-row + .daily-row { box-shadow: inset 0 1px 0 var(--line); }
+  .daily-row:active { background: var(--fill); }
+  .daily-row.active { background: var(--fill); }
+  .daily-date {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .daily-row.active .daily-date { font-weight: 700; }
+  .daily-count {
+    font-size: 12px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .daily-amt {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .daily-amt.zero { color: var(--quiet); }
 </style>
 </head>
 <body>
@@ -510,6 +734,13 @@
         <input type="text" class="field" id="inputMemo" placeholder="내역 (예: 점심)" autocomplete="off">
         <input type="text" inputmode="numeric" class="field amount-field" id="inputAmount" placeholder="금액" autocomplete="off">
       </div>
+      <div class="cat-block">
+        <div class="cat-block-head">
+          <span class="cat-block-label">카테고리</span>
+          <span class="cat-block-hint" id="inputCatHint">내역을 쓰면 자동 추천</span>
+        </div>
+        <div class="cat-picker" id="inputCats" role="group" aria-label="카테고리"></div>
+      </div>
       <div class="quick-amounts">
         <button type="button" class="chip-btn" data-add="1000">+1천</button>
         <button type="button" class="chip-btn" data-add="5000">+5천</button>
@@ -520,6 +751,24 @@
         <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>바로 기록하기</span>
       </button>
+    </section>
+  </div>
+
+  <div class="grid-mid">
+    <section class="card" aria-label="카테고리별 지출">
+      <div class="card-head">
+        <h2 class="card-title">카테고리별 지출</h2>
+        <span class="card-sub" id="catTotalLabel">0원</span>
+      </div>
+      <div id="catRoot"></div>
+    </section>
+
+    <section class="card" aria-label="하루마다 쓴 돈">
+      <div class="card-head">
+        <h2 class="card-title">하루마다 쓴 돈</h2>
+        <span class="card-sub" id="dailyScopeLabel">쓴 돈 기준</span>
+      </div>
+      <div id="dailyRoot"></div>
     </section>
   </div>
 
@@ -553,6 +802,12 @@
       <input type="text" class="field" id="editMemo" placeholder="내역">
       <input type="text" inputmode="numeric" class="field amount-field" id="editAmount" placeholder="금액">
     </div>
+    <div class="cat-block">
+      <div class="cat-block-head">
+        <span class="cat-block-label">카테고리</span>
+      </div>
+      <div class="cat-picker" id="editCats" role="group" aria-label="카테고리"></div>
+    </div>
     <div class="sheet-actions">
       <button type="button" class="delete-btn" id="btnDelete">삭제</button>
       <button type="button" class="submit-btn" id="btnSaveEdit">저장</button>
@@ -569,6 +824,41 @@
 
   const ITEM_PREFIX = "exp_";
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const CATEGORIES = ["식비", "카페", "교통", "쇼핑", "구독", "고정비", "기타"];
+  const CAT_COLORS = {
+    "식비": "#FF8A3D",
+    "카페": "#B07C5E",
+    "교통": "#3D8BFF",
+    "쇼핑": "#E0559B",
+    "구독": "#8B5CF6",
+    "고정비": "#2FA36B",
+    "기타": "#8A8F99"
+  };
+  const CATEGORY_RULES = [
+    { cat: "교통", words: ["택시", "버스", "티머니", "지하철", "기차", "주차"] },
+    { cat: "카페", words: ["카페", "커피", "스타벅스", "투썸", "빽다방"] },
+    { cat: "식비", words: ["피자", "밥", "식당", "점심", "저녁", "치킨", "분식", "배달"] },
+    { cat: "구독", words: ["지피티", "클로드", "구독", "타입캐스트", "쿠키"] },
+    { cat: "쇼핑", words: ["올영", "올리브영", "아트박스", "굿즈", "가챠"] },
+    { cat: "고정비", words: ["보험", "카드값", "주식"] }
+  ];
+
+  function inferCategory(memo) {
+    const text = String(memo || "").toLowerCase();
+    if (!text.trim()) return "기타";
+    for (const rule of CATEGORY_RULES) {
+      for (const word of rule.words) {
+        if (text.includes(word.toLowerCase())) return rule.cat;
+      }
+    }
+    return "기타";
+  }
+
+  function normalizeCat(cat, memo) {
+    if (typeof cat === "string" && CATEGORIES.includes(cat)) return cat;
+    return inferCategory(memo);
+  }
 
   function todayStr() {
     const now = new Date();
@@ -597,7 +887,7 @@
   function loadEntries() {
     const map = new Map();
     for (const item of DEFAULT_ENTRIES) {
-      map.set(item.id, { ...item });
+      map.set(item.id, { ...item, cat: normalizeCat(item.cat, item.memo) });
     }
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -608,7 +898,7 @@
         if (val && val.deleted) {
           map.delete(id);
         } else if (val && val.date && typeof val.amount === "number") {
-          map.set(id, { ...val, id });
+          map.set(id, { ...val, id, cat: normalizeCat(val.cat, val.memo) });
         }
       } catch (e) {}
     }
@@ -632,8 +922,13 @@
 
   let kind = "expense";
   let selectedDateFilter = "ALL";
+  let selectedCatFilter = "ALL";
   let editingId = null;
   let editKind = "expense";
+  let inputCat = "기타";
+  let inputCatTouched = false;
+  let editCat = "기타";
+  let editCatTouched = false;
 
   const inputDate = document.getElementById("inputDate");
   const inputMemo = document.getElementById("inputMemo");
@@ -659,6 +954,13 @@
   const btnSaveEdit = document.getElementById("btnSaveEdit");
   const btnDelete = document.getElementById("btnDelete");
   const toastEl = document.getElementById("toast");
+  const inputCatsEl = document.getElementById("inputCats");
+  const inputCatHint = document.getElementById("inputCatHint");
+  const editCatsEl = document.getElementById("editCats");
+  const catRoot = document.getElementById("catRoot");
+  const catTotalLabel = document.getElementById("catTotalLabel");
+  const dailyRoot = document.getElementById("dailyRoot");
+  const dailyScopeLabel = document.getElementById("dailyScopeLabel");
 
   inputDate.value = todayStr();
 
@@ -698,6 +1000,62 @@
   editExpense.addEventListener("click", () => setEditKind("expense"));
   editIncome.addEventListener("click", () => setEditKind("income"));
 
+  function renderCatChips(container, current, onPick) {
+    if (!container) return;
+    container.innerHTML = "";
+    for (const cat of CATEGORIES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-chip" + (cat === current ? " active" : "");
+      btn.setAttribute("aria-pressed", cat === current ? "true" : "false");
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = CAT_COLORS[cat];
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(cat));
+      btn.addEventListener("click", () => onPick(cat));
+      container.appendChild(btn);
+    }
+  }
+
+  function refreshInputCats() {
+    renderCatChips(inputCatsEl, inputCat, cat => {
+      inputCat = cat;
+      inputCatTouched = true;
+      refreshInputCats();
+    });
+    if (inputCatHint) {
+      inputCatHint.textContent = inputCatTouched ? "직접 선택" : "내역을 쓰면 자동 추천";
+    }
+  }
+
+  function refreshEditCats() {
+    renderCatChips(editCatsEl, editCat, cat => {
+      editCat = cat;
+      editCatTouched = true;
+      refreshEditCats();
+    });
+  }
+
+  inputMemo.addEventListener("input", () => {
+    if (inputCatTouched) return;
+    const next = inferCategory(inputMemo.value);
+    if (next === inputCat) return;
+    inputCat = next;
+    refreshInputCats();
+  });
+
+  editMemo.addEventListener("input", () => {
+    if (editCatTouched) return;
+    const next = inferCategory(editMemo.value);
+    if (next === editCat) return;
+    editCat = next;
+    refreshEditCats();
+  });
+
+  refreshInputCats();
+  refreshEditCats();
+
   document.querySelectorAll(".chip-btn[data-add]").forEach(btn => {
     btn.addEventListener("click", () => {
       const add = parseInt(btn.dataset.add, 10);
@@ -727,11 +1085,15 @@
       date,
       memo,
       amount: signed,
+      cat: inputCatTouched ? inputCat : inferCategory(memo),
       order: Date.now()
     };
     saveEntry(entry);
     inputMemo.value = "";
     inputAmount.value = "";
+    inputCat = "기타";
+    inputCatTouched = false;
+    refreshInputCats();
     setKind("expense");
     render();
     showToast("기록했어요");
@@ -750,6 +1112,9 @@
     editDate.value = entry.date;
     editMemo.value = entry.memo;
     editAmount.value = formatNumber(entry.amount);
+    editCat = normalizeCat(entry.cat, entry.memo);
+    editCatTouched = false;
+    refreshEditCats();
     setEditKind(entry.amount < 0 ? "expense" : "income");
     editBackdrop.classList.add("open");
   }
@@ -779,6 +1144,7 @@
       date: editDate.value || todayStr(),
       memo,
       amount: editKind === "expense" ? -num : num,
+      cat: editCatTouched ? editCat : normalizeCat(editCat, memo),
       order: prev ? prev.order : Date.now()
     });
     closeEdit();
@@ -805,15 +1171,132 @@
       return;
     }
     const entries = loadEntries();
-    const filtered = selectedDateFilter === "ALL"
-      ? entries
-      : entries.filter(e => e.date === selectedDateFilter);
+    const filtered = entries.filter(e =>
+      (selectedDateFilter === "ALL" || e.date === selectedDateFilter) &&
+      (selectedCatFilter === "ALL" || e.cat === selectedCatFilter)
+    );
     plainBox.textContent = filtered.map(e =>
-      `${formatDateLabel(e.date)}  ${e.memo}  ${e.amount < 0 ? "-" : ""}${formatNumber(e.amount)}`
+      `${formatDateLabel(e.date)}  [${e.cat}]  ${e.memo}  ${e.amount < 0 ? "-" : ""}${formatNumber(e.amount)}`
     ).join("\n");
     plainBox.style.display = "block";
     showToast("길게 눌러 복사하세요");
   });
+
+  function renderCategoryCard(scopeEntries) {
+    if (!catRoot) return;
+    const totals = new Map();
+    let grand = 0;
+    for (const e of scopeEntries) {
+      if (e.amount >= 0) continue;
+      const val = Math.abs(e.amount);
+      totals.set(e.cat, (totals.get(e.cat) || 0) + val);
+      grand += val;
+    }
+    if (catTotalLabel) {
+      const scope = selectedDateFilter === "ALL" ? "전체" : formatDateLabel(selectedDateFilter);
+      catTotalLabel.textContent = `${scope} · ${grand > 0 ? "-" : ""}${formatNumber(grand)}원`;
+    }
+    catRoot.innerHTML = "";
+    const sorted = Array.from(totals.entries())
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    if (!sorted.length) {
+      catRoot.innerHTML = `<div class="empty">지출 내역이 없어요</div>`;
+      return;
+    }
+    for (const [cat, sum] of sorted) {
+      const ratio = grand > 0 ? (sum / grand) * 100 : 0;
+      const pctText = `${Math.round(ratio)}%`;
+      const color = CAT_COLORS[cat] || CAT_COLORS["기타"];
+      const active = selectedCatFilter === cat;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-row" + (active ? " active" : "");
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.setAttribute("aria-label", `${cat} ${formatNumber(sum)}원 ${pctText}${active ? " · 필터 해제" : " · 내역 보기"}`);
+
+      const top = document.createElement("span");
+      top.className = "cat-row-top";
+      const name = document.createElement("span");
+      name.className = "cat-name";
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = color;
+      name.appendChild(dot);
+      name.appendChild(document.createTextNode(cat));
+      const amt = document.createElement("span");
+      amt.className = "cat-amt";
+      amt.textContent = `-${formatNumber(sum)}원`;
+      const pct = document.createElement("span");
+      pct.className = "cat-pct";
+      pct.textContent = pctText;
+      top.appendChild(name);
+      top.appendChild(amt);
+      top.appendChild(pct);
+
+      const bar = document.createElement("span");
+      bar.className = "cat-bar";
+      const fill = document.createElement("i");
+      fill.style.width = `${ratio.toFixed(1)}%`;
+      fill.style.background = color;
+      bar.appendChild(fill);
+
+      btn.appendChild(top);
+      btn.appendChild(bar);
+      btn.addEventListener("click", () => {
+        selectedCatFilter = selectedCatFilter === cat ? "ALL" : cat;
+        render();
+      });
+      catRoot.appendChild(btn);
+    }
+  }
+
+  function renderDailyCard(scopeEntries) {
+    if (!dailyRoot) return;
+    const byDate = new Map();
+    for (const e of scopeEntries) {
+      if (!byDate.has(e.date)) byDate.set(e.date, { expense: 0, count: 0 });
+      const d = byDate.get(e.date);
+      d.count++;
+      if (e.amount < 0) d.expense += Math.abs(e.amount);
+    }
+    if (dailyScopeLabel) {
+      dailyScopeLabel.textContent = selectedCatFilter === "ALL" ? "쓴 돈 기준" : `${selectedCatFilter}만 · 쓴 돈 기준`;
+    }
+    dailyRoot.innerHTML = "";
+    const dates = Array.from(byDate.keys()).sort((a, b) => b.localeCompare(a));
+    if (!dates.length) {
+      dailyRoot.innerHTML = `<div class="empty">아직 기록이 없어요</div>`;
+      return;
+    }
+    for (const date of dates) {
+      const info = byDate.get(date);
+      const active = selectedDateFilter === date;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "daily-row" + (active ? " active" : "");
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+
+      const dateEl = document.createElement("span");
+      dateEl.className = "daily-date";
+      dateEl.textContent = formatDateLabel(date);
+      const countEl = document.createElement("span");
+      countEl.className = "daily-count";
+      countEl.textContent = `${info.count}건`;
+      const amtEl = document.createElement("span");
+      amtEl.className = "daily-amt" + (info.expense > 0 ? "" : " zero");
+      amtEl.textContent = info.expense > 0 ? `-${formatNumber(info.expense)}원` : "0원";
+
+      btn.appendChild(dateEl);
+      btn.appendChild(countEl);
+      btn.appendChild(amtEl);
+      btn.addEventListener("click", () => {
+        selectedDateFilter = selectedDateFilter === date ? "ALL" : date;
+        render();
+      });
+      dailyRoot.appendChild(btn);
+    }
+  }
 
   function render() {
     const entries = loadEntries();
@@ -834,14 +1317,45 @@
     if (selectedDateFilter !== "ALL" && !dates.includes(selectedDateFilter)) {
       selectedDateFilter = "ALL";
     }
+    const catsInData = new Set(entries.map(e => e.cat));
+    if (selectedCatFilter !== "ALL" && !catsInData.has(selectedCatFilter)) {
+      selectedCatFilter = "ALL";
+    }
+
+    const dateScoped = selectedDateFilter === "ALL"
+      ? entries
+      : entries.filter(e => e.date === selectedDateFilter);
+    const catScoped = selectedCatFilter === "ALL"
+      ? entries
+      : entries.filter(e => e.cat === selectedCatFilter);
+
+    renderCategoryCard(dateScoped);
+    renderDailyCard(catScoped);
 
     filterStrip.innerHTML = "";
     const allChip = document.createElement("button");
     allChip.type = "button";
-    allChip.className = "filter-chip" + (selectedDateFilter === "ALL" ? " active" : "");
+    allChip.className = "filter-chip" + (selectedDateFilter === "ALL" && selectedCatFilter === "ALL" ? " active" : "");
     allChip.textContent = "전체";
-    allChip.addEventListener("click", () => { selectedDateFilter = "ALL"; render(); });
+    allChip.addEventListener("click", () => {
+      selectedDateFilter = "ALL";
+      selectedCatFilter = "ALL";
+      render();
+    });
     filterStrip.appendChild(allChip);
+
+    if (selectedCatFilter !== "ALL") {
+      const catChip = document.createElement("button");
+      catChip.type = "button";
+      catChip.className = "filter-chip active";
+      catChip.textContent = `${selectedCatFilter} ✕`;
+      catChip.setAttribute("aria-label", `${selectedCatFilter} 필터 해제`);
+      catChip.addEventListener("click", () => {
+        selectedCatFilter = "ALL";
+        render();
+      });
+      filterStrip.appendChild(catChip);
+    }
 
     for (const d of dates) {
       const chip = document.createElement("button");
@@ -852,13 +1366,15 @@
       filterStrip.appendChild(chip);
     }
 
-    const visible = selectedDateFilter === "ALL"
-      ? entries
-      : entries.filter(e => e.date === selectedDateFilter);
+    const visible = entries.filter(e =>
+      (selectedDateFilter === "ALL" || e.date === selectedDateFilter) &&
+      (selectedCatFilter === "ALL" || e.cat === selectedCatFilter)
+    );
 
     listRoot.innerHTML = "";
     if (!visible.length) {
-      listRoot.innerHTML = `<div class="empty">아직 기록이 없어요</div>`;
+      const filtered = selectedDateFilter !== "ALL" || selectedCatFilter !== "ALL";
+      listRoot.innerHTML = `<div class="empty">${filtered ? "조건에 맞는 내역이 없어요" : "아직 기록이 없어요"}</div>`;
       return;
     }
 
@@ -871,11 +1387,22 @@
     for (const [date, items] of groups.entries()) {
       const dayBox = document.createElement("div");
       dayBox.className = "day-group";
-      const dayNet = items.reduce((acc, it) => acc + it.amount, 0);
+      let dayExpense = 0;
+      let dayIncome = 0;
+      for (const it of items) {
+        if (it.amount < 0) dayExpense += Math.abs(it.amount);
+        else dayIncome += it.amount;
+      }
 
       const header = document.createElement("div");
       header.className = "day-header";
-      header.innerHTML = `<span>${formatDateLabel(date)}</span><span>${dayNet < 0 ? "-" : "+"}${formatNumber(dayNet)}원</span>`;
+      const expenseText = dayExpense > 0 ? `-${formatNumber(dayExpense)}원` : "0원";
+      header.innerHTML =
+        `<span class="day-date">${formatDateLabel(date)}</span>` +
+        `<span class="day-sums">` +
+        `<span class="day-expense">쓴 돈 ${expenseText}</span>` +
+        (dayIncome > 0 ? `<span class="day-income">+${formatNumber(dayIncome)}원</span>` : "") +
+        `</span>`;
       dayBox.appendChild(header);
 
       for (const item of items) {
@@ -890,6 +1417,13 @@
         memo.className = "row-memo";
         memo.textContent = item.memo;
         left.appendChild(memo);
+        const cat = document.createElement("span");
+        cat.className = "row-cat";
+        const color = CAT_COLORS[item.cat] || CAT_COLORS["기타"];
+        cat.style.color = color;
+        cat.style.background = color + "1f";
+        cat.textContent = item.cat;
+        left.appendChild(cat);
 
         const amt = document.createElement("span");
         amt.className = "row-amount " + (item.amount < 0 ? "expense" : "income");
@@ -959,6 +1493,7 @@
         date: item.date,
         memo: item.memo,
         amount: item.amount,
+        cat: normalizeCat(item.cat, item.memo),
         order: typeof item.order === "number" ? item.order : 0
       };
       try {
