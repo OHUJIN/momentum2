@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14181F">
+<title>가계부</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --red: #D9383A;
+    --green: #168A4A;
+    --red-bg: rgb(217 56 58 / .10);
+    --green-bg: rgb(22 138 74 / .10);
+    --line: rgb(0 0 0 / .07);
+    --shadow: 0 8px 28px rgb(0 0 0 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --red: #FF6B6B;
+      --green: #4ADE80;
+      --red-bg: rgb(255 107 107 / .14);
+      --green-bg: rgb(74 222 128 / .14);
+    --line: rgb(255 255 255 / .09);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .grid-top,
+  .grid-mid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  @media (min-width: 700px) {
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .today-card .balance-bar {
+      margin-top: auto;
+      padding-top: 10px;
+    }
+    .grid-top,
+    .grid-mid,
+    .wrap {
+      gap: 14px;
+    }
+    .wrap {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 16px;
+  }
+
+  /* Quick Entry Form */
+  .entry-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .entry-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .type-toggle {
+    display: inline-flex;
+    background: var(--fill);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .type-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    min-height: 38px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .type-btn:active { transform: scale(.97); }
+  .type-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .date-input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    min-height: 44px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .date-input:focus {
+    outline: 2px solid var(--key);
+    outline-offset: -2px;
+  }
+  .fields-row {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 8px;
+  }
+  .field {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 12px 14px;
+    min-height: 48px;
+    border-radius: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+  .field::placeholder { color: var(--faint); }
+  .field:focus {
+    outline: 2px solid var(--key);
+    outline-offset: -2px;
+  }
+  .field.amount-field {
+    text-align: right;
+    font-weight: 600;
+  }
+  .quick-amounts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    min-height: 38px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .chip-btn:active { transform: scale(.97); }
+  .submit-btn {
+    appearance: none;
+    border: 0;
+    background: var(--key);
+    color: var(--on-key);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 13px 16px;
+    min-height: 48px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .submit-btn:active { transform: scale(.97); }
+  .submit-btn:disabled { opacity: .45; cursor: default; }
+
+  /* Compact quick-entry controls (first screen on phones) */
+  .entry-card {
+    padding: 12px 14px;
+  }
+  .entry-card .entry-top { gap: 8px; }
+  .entry-card .type-btn {
+    font-size: 12.5px;
+    padding: 0 12px;
+    min-height: 34px;
+  }
+  .entry-card .date-input {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    width: 128px;
+    min-width: 116px;
+    flex: 0 0 auto;
+  }
+  .entry-card .fields-row .field {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 14.5px;
+  }
+  .entry-card .cat-picker { gap: 5px; }
+  .entry-card .cat-chip {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .entry-card .quick-amounts {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .entry-card .quick-amounts .chip-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 12.5px;
+  }
+  .entry-card .submit-btn {
+    min-height: 46px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+
+  /* Filter & List */
+  .list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .list-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .copy-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    min-height: 34px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .copy-btn:active { transform: scale(.97); }
+
+  .filter-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+  .filter-strip::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 13px;
+    min-height: 36px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .filter-chip:active { transform: scale(.97); }
+  .filter-chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  .day-group {
+    margin-top: 12px;
+  }
+  .day-group:first-child { margin-top: 0; }
+  .day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 2px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .day-date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .day-sums {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .day-expense {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .day-income {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .row-cat {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 46px;
+    padding: 8px 10px;
+    margin: 0 -10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 120ms ease-out, transform 120ms ease-out;
+  }
+  .row:active {
+    background: var(--fill);
+    transform: scale(.99);
+  }
+  .row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .row-memo {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-amount {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .row-amount.expense { color: var(--text); }
+  .row-amount.income { color: var(--green); }
+
+  .empty {
+    text-align: center;
+    padding: 28px 12px;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+
+  /* Edit Sheet */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / .42);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .icon-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .sheet-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .delete-btn {
+    appearance: none;
+    border: 0;
+    background: var(--red-bg);
+    color: var(--red);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 48px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .delete-btn:active { transform: scale(.97); }
+  .glyph {
+    width: 18px;
+    height: 18px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+    z-index: 60;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Category & Daily Summary */
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .card-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .cat-block {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .cat-block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cat-block-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .cat-block-hint {
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .cat-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cat-chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    min-height: 44px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 120ms ease-out, background 120ms ease-out;
+  }
+  .cat-chip:active { transform: scale(.97); }
+  .cat-chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .cat-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cat-row {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    padding: 9px 10px;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms ease-out;
+  }
+  .cat-row + .cat-row { margin-top: 2px; }
+  .cat-row:active { background: var(--fill); }
+  .cat-row.active {
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1.5px var(--key);
+  }
+  .cat-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .cat-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 62px;
+  }
+  .cat-amt {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .cat-pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    width: 38px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cat-bar {
+    display: block;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+  .cat-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    transition: width 220ms ease-out;
+  }
+  .daily-row {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    padding: 10px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms ease-out;
+  }
+  .daily-row + .daily-row { box-shadow: inset 0 1px 0 var(--line); }
+  .daily-row:active { background: var(--fill); }
+  .daily-row.active { background: var(--fill); }
+  .daily-date {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .daily-row.active .daily-date { font-weight: 700; }
+  .daily-count {
+    font-size: 12px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .daily-amt {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .daily-amt.zero { color: var(--quiet); }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+    min-height: 38px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .topbar-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .topbar-period {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .topbar .icon-btn { width: 38px; height: 38px; }
+
+  /* Today Summary (screen hero) */
+  .today-card {
+    background: linear-gradient(135deg, var(--card) 0%, #EBF8F0 100%);
+    box-shadow: inset 0 0 0 1.5px rgb(22 138 74 / .24);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 13px 16px 11px;
+  }
+  .today-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .today-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin: 0;
+  }
+  .today-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-bg);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .today-badge[hidden] { display: none; }
+  .today-figure {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-top: 3px;
+    color: var(--green);
+  }
+  .today-figure .unit {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-left: 2px;
+  }
+  .today-figure.over {
+    font-size: 18px;
+    color: var(--red);
+    letter-spacing: -0.01em;
+    margin-top: 5px;
+  }
+  .today-figure.empty-msg {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--text);
+    margin-top: 4px;
+  }
+  .today-desc {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--quiet);
+    margin-top: 4px;
+    line-height: 1.45;
+  }
+  .today-cta {
+    appearance: none;
+    border: 0;
+    background: var(--key);
+    color: var(--on-key);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    min-height: 36px;
+    border-radius: 999px;
+    cursor: pointer;
+    margin-top: 8px;
+    align-self: flex-start;
+    transition: transform 120ms ease-out;
+  }
+  .today-cta:active { transform: scale(.97); }
+
+  /* Per-category today allowance */
+  .today-cats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .today-cats[hidden] { display: none; }
+  .today-cat-chip {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3px;
+    min-width: 0;
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: var(--fill);
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .today-cat-name {
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .today-cat-amt {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .today-cat-chip.over { background: var(--red-bg); }
+  .today-cat-chip.over .today-cat-name,
+  .today-cat-chip.over .today-cat-amt { color: var(--red); }
+
+  /* Slim balance bar */
+  .balance-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .balance-main {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .balance-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .balance-figure {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .balance-figure .unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-left: 1px;
+  }
+  .balance-sub {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .balance-sub strong { font-weight: 700; color: var(--text); }
+  .balance-sub .bal-in strong { color: var(--green); }
+  .balance-count { color: var(--faint); }
+  @media (prefers-color-scheme: dark) {
+    .today-card {
+      background: linear-gradient(135deg, var(--card) 0%, #15261D 100%);
+      box-shadow: inset 0 0 0 1.5px rgb(74 222 128 / .24);
+    }
+  }
+
+  /* Category goal line */
+  .cat-goal {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--quiet);
+    line-height: 1.35;
+  }
+  .cat-goal .over {
+    color: var(--red);
+    font-weight: 700;
+  }
+
+  /* Settings Sheet */
+  .settings-sheet {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 14px;
+  }
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-section + .settings-section {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .settings-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin: 0;
+  }
+  .goal-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .goal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-row .cat-name { min-width: 62px; font-size: 14px; }
+  .goal-field {
+    flex: 1;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 14px;
+    text-align: right;
+    font-weight: 600;
+  }
+  .goal-unit { font-size: 12px; color: var(--quiet); flex-shrink: 0; width: 14px; }
+  .goal-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    padding-top: 4px;
+  }
+  .goal-total strong { color: var(--text); font-size: 15px; }
+  .goal-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .goal-actions .sheet-btn,
+  .goal-actions .submit-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .settings-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .period-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .period-row .date-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .period-wave {
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .period-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .period-actions .sheet-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+  .period-actions .submit-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .sheet-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .sheet-btn:active { transform: scale(.97); }
+  .sheet-btn.wide { width: 100%; }
+  .sheet-note {
+    font-size: 13px;
+    color: var(--quiet);
+    margin: 0;
+    line-height: 1.5;
+  }
+  .code-area {
+    resize: none;
+    min-height: 128px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.45;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+  .sheet-actions.single { grid-template-columns: 1fr; }
+  #codeBackdrop { z-index: 50; }
+
+  /* Empty storage notice */
+  .empty-import {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .empty-import[hidden] { display: none; }
+  .empty-import p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--quiet);
+  }
+  .empty-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .empty-import-actions .sheet-btn { min-height: 40px; }
+
+  /* Server sync status (top bar) */
+  .save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .save-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--faint);
+    flex-shrink: 0;
+  }
+  .save-status[data-state="saved"] { color: var(--green); }
+  .save-status[data-state="saved"]::before { background: var(--green); }
+  .save-status[data-state="saving"] { color: var(--quiet); }
+  .save-status[data-state="saving"]::before { background: #E0A93B; }
+  .save-status[data-state="offline"] { color: var(--red); }
+  .save-status[data-state="offline"]::before { background: var(--red); }
+
+  /* Access key gate */
+  .key-gate {
+    position: fixed;
+    inset: 0;
+    background: var(--ground);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 70;
+  }
+  .key-gate.open { display: flex; }
+  .key-box {
+    width: 100%;
+    max-width: 360px;
+    background: var(--card);
+    border-radius: 22px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 12px 34px rgb(0 0 0 / .10);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .key-title {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .key-desc {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--quiet);
+    margin: 0;
+  }
+  .key-input {
+    width: 100%;
+    text-align: center;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .key-error {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--red);
+    margin: 0;
+    min-height: 17px;
+  }
+  .key-error:empty { visibility: hidden; }
+  .key-box .submit-btn:disabled { opacity: .6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="topbar-title">가계부</h1>
+      <span class="topbar-period" id="periodLabel"></span>
+      <span class="save-status" id="saveStatus" data-state="loading" aria-live="polite">불러오는 중…</span>
+    </div>
+    <button type="button" class="icon-btn" id="btnSettings" aria-label="설정">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="grid-top">
+    <section class="card today-card" id="todayCard" aria-label="오늘 요약">
+      <div class="today-head">
+        <h2 class="today-label">오늘 쓸 돈</h2>
+        <span class="today-badge" id="todayBadge"></span>
+      </div>
+      <div id="todayBody"></div>
+      <div class="today-cats" id="todayCats" aria-label="카테고리별 오늘 쓸 돈"></div>
+      <div class="balance-bar" aria-label="전체 잔액">
+        <div class="balance-main">
+          <span class="balance-label">전체 잔액</span>
+          <span class="balance-figure" id="netTotal">0<span class="unit">원</span></span>
+        </div>
+        <div class="balance-sub">
+          <span class="bal-in">들어온 <strong id="incomeTotal">+0원</strong></span>
+          <span>쓴 돈 <strong id="expenseTotal">-0원</strong></span>
+          <span class="balance-count" id="entryCountLabel">0건</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card entry-card" aria-label="바로 적기">
+      <div class="entry-top">
+        <div class="type-toggle" role="group" aria-label="구분">
+          <button type="button" class="type-btn active" id="btnExpense" data-kind="expense">지출 -</button>
+          <button type="button" class="type-btn" id="btnIncome" data-kind="income">입금 +</button>
+        </div>
+        <input type="date" class="date-input" id="inputDate" aria-label="날짜">
+      </div>
+      <div class="fields-row">
+        <input type="text" class="field" id="inputMemo" placeholder="내역 (예: 점심)" autocomplete="off">
+        <input type="text" inputmode="numeric" class="field amount-field" id="inputAmount" placeholder="금액" autocomplete="off">
+      </div>
+      <div class="cat-picker" id="inputCats" role="group" aria-label="카테고리"></div>
+      <div class="quick-amounts">
+        <button type="button" class="chip-btn" data-add="1000">+1천</button>
+        <button type="button" class="chip-btn" data-add="5000">+5천</button>
+        <button type="button" class="chip-btn" data-add="10000">+1만</button>
+        <button type="button" class="chip-btn" data-add="50000">+5만</button>
+      </div>
+      <button type="button" class="submit-btn" id="btnAdd">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>기록하기</span>
+      </button>
+    </section>
+  </div>
+
+  <div class="grid-mid">
+    <section class="card" aria-label="카테고리별 지출">
+      <div class="card-head">
+        <h2 class="card-title">카테고리별 지출</h2>
+        <span class="card-sub" id="catTotalLabel">0원</span>
+      </div>
+      <div id="catRoot"></div>
+    </section>
+
+    <section class="card" aria-label="하루마다 쓴 돈">
+      <div class="card-head">
+        <h2 class="card-title">하루마다 쓴 돈</h2>
+        <span class="card-sub" id="dailyScopeLabel">쓴 돈 기준</span>
+      </div>
+      <div id="dailyRoot"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-label="지출 내역">
+    <div class="list-head">
+      <h1 class="list-title">메모장 내역</h1>
+      <button type="button" class="copy-btn" id="btnCopy">텍스트로 보기</button>
+    </div>
+    <div class="empty-import" id="emptyImportCard" hidden>
+      <p>이 저장 공간에 내역이 없어요. 이전에 쓰던 화면에서 '내역 코드 복사'를 누른 뒤 여기서 '클립보드에서 불러오기'를 눌러 주세요.</p>
+      <div class="empty-import-actions">
+        <button type="button" class="sheet-btn" id="btnEmptyClip">클립보드에서 불러오기</button>
+        <button type="button" class="sheet-btn" id="btnEmptyCode">코드로 불러오기</button>
+      </div>
+    </div>
+    <div class="filter-strip" id="filterStrip"></div>
+    <div id="plainBox" style="display:none; background:var(--fill); border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px; line-height:1.55; white-space:pre-wrap; user-select:text; -webkit-user-select:text;"></div>
+    <div id="listRoot"></div>
+  </section>
+</div>
+
+<div class="sheet-backdrop" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="editTitle">내역 수정</h2>
+      <button type="button" class="icon-btn" id="btnCloseEdit" aria-label="닫기">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="entry-top">
+      <div class="type-toggle" role="group" aria-label="구분">
+        <button type="button" class="type-btn active" id="editExpense">지출 -</button>
+        <button type="button" class="type-btn" id="editIncome">입금 +</button>
+      </div>
+      <input type="date" class="date-input" id="editDate" aria-label="날짜">
+    </div>
+    <div class="fields-row">
+      <input type="text" class="field" id="editMemo" placeholder="내역">
+      <input type="text" inputmode="numeric" class="field amount-field" id="editAmount" placeholder="금액">
+    </div>
+    <div class="cat-block">
+      <div class="cat-block-head">
+        <span class="cat-block-label">카테고리</span>
+      </div>
+      <div class="cat-picker" id="editCats" role="group" aria-label="카테고리"></div>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="delete-btn" id="btnDelete">삭제</button>
+      <button type="button" class="submit-btn" id="btnSaveEdit">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="settingsBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet settings-sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="settingsTitle">설정</h2>
+      <button type="button" class="icon-btn" id="btnCloseSettings" aria-label="닫기">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <section class="settings-section" id="periodSection">
+      <h3 class="settings-label">기간 설정</h3>
+      <div class="period-row">
+        <input type="date" class="date-input" id="periodStart" aria-label="기간 시작일">
+        <span class="period-wave" aria-hidden="true">~</span>
+        <input type="date" class="date-input" id="periodEnd" aria-label="기간 종료일">
+      </div>
+      <div class="period-actions">
+        <button type="button" class="sheet-btn" id="btnResetPeriod">기본(20일~19일)</button>
+        <button type="button" class="submit-btn" id="btnSavePeriod">기간 저장</button>
+      </div>
+    </section>
+    <section class="settings-section" id="goalSection">
+      <h3 class="settings-label" id="goalSectionLabel">이번 달 카테고리 목표</h3>
+      <div class="goal-grid" id="goalInputs"></div>
+      <div class="goal-total"><span>합계</span><strong id="goalTotalPreview">0원</strong></div>
+      <div class="goal-actions">
+        <button type="button" class="sheet-btn" id="btnResetGoals">목표 초기화(기본값)</button>
+        <button type="button" class="submit-btn" id="btnSaveGoals">목표 저장</button>
+      </div>
+    </section>
+    <section class="settings-section" id="serverSection">
+      <h3 class="settings-label">서버 저장소</h3>
+      <button type="button" class="sheet-btn wide" id="btnServerRefresh">서버에서 새로고침</button>
+      <p class="sheet-note" id="serverStatusNote"></p>
+    </section>
+    <section class="settings-section">
+      <h3 class="settings-label">내역 내보내기</h3>
+      <div class="settings-btn-row">
+        <button type="button" class="sheet-btn" id="btnExportCsv">CSV 다운로드</button>
+        <button type="button" class="sheet-btn" id="btnExportJson">JSON 백업</button>
+      </div>
+    </section>
+    <section class="settings-section">
+      <h3 class="settings-label">불러오기 · 백업</h3>
+      <div class="settings-btn-row">
+        <button type="button" class="sheet-btn" id="btnImportClip">클립보드에서 불러오기</button>
+        <button type="button" class="sheet-btn" id="btnImportCode">코드로 불러오기</button>
+      </div>
+      <button type="button" class="sheet-btn wide" id="btnCopyCode">내역 코드 복사</button>
+    </section>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="codeBackdrop" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="codeTitle">코드로 불러오기</h2>
+      <button type="button" class="icon-btn" id="btnCloseCode" aria-label="닫기">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="sheet-note" id="codeNote" style="display:none;"></p>
+    <textarea class="field code-area" id="codeInput" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="백업 코드나 #import= 링크를 붙여넣어 주세요"></textarea>
+    <div class="sheet-actions single" id="codeActions">
+      <button type="button" class="submit-btn" id="btnDoImport">불러오기</button>
+    </div>
+  </div>
+</div>
+
+<div class="key-gate" id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+  <form class="key-box" id="keyForm" autocomplete="off">
+    <h2 class="key-title" id="keyTitle">가계부 열기</h2>
+    <p class="key-desc" id="keyDesc">서버에 저장된 가계부를 열려면 접속 키를 입력해 주세요.</p>
+    <input type="text" class="field key-input" id="keyInput" placeholder="접속 키" autocapitalize="characters" spellcheck="false" autocomplete="off" aria-label="접속 키">
+    <p class="key-error" id="keyError" role="alert"></p>
+    <button type="submit" class="submit-btn" id="btnKeySubmit">열기</button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // 개인 지출 내역은 공개 저장소에 하드코딩하지 않는다. (#import= 해시로 로컬 localStorage에만 저장)
+  const DEFAULT_ENTRIES = [];
+
+  // 목표 미설정 시 기본 카테고리 목표 (합계 900,000원)
+  const DEFAULT_GOALS = {
+    "식비": 300000,
+    "카페": 50000,
+    "교통": 200000,
+    "쇼핑": 100000,
+    "구독": 200000,
+    "고정비": 50000,
+    "기타": 0
+  };
+
+  const ITEM_PREFIX = "exp_";
+  const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const CATEGORIES = ["식비", "카페", "교통", "쇼핑", "구독", "고정비", "기타"];
+  const CAT_COLORS = {
+    "식비": "#FF8A3D",
+    "카페": "#B07C5E",
+    "교통": "#3D8BFF",
+    "쇼핑": "#E0559B",
+    "구독": "#8B5CF6",
+    "고정비": "#2FA36B",
+    "기타": "#8A8F99"
+  };
+  const CATEGORY_RULES = [
+    { cat: "교통", words: ["택시", "버스", "티머니", "지하철", "기차", "주차"] },
+    { cat: "카페", words: ["카페", "커피", "스타벅스", "투썸", "빽다방"] },
+    { cat: "식비", words: ["피자", "밥", "식당", "점심", "저녁", "치킨", "분식", "배달"] },
+    { cat: "구독", words: ["지피티", "클로드", "구독", "타입캐스트", "쿠키"] },
+    { cat: "쇼핑", words: ["올영", "올리브영", "아트박스", "굿즈", "가챠"] },
+    { cat: "고정비", words: ["보험", "카드값", "주식"] }
+  ];
+
+  function inferCategory(memo) {
+    const text = String(memo || "").toLowerCase();
+    if (!text.trim()) return "기타";
+    for (const rule of CATEGORY_RULES) {
+      for (const word of rule.words) {
+        if (text.includes(word.toLowerCase())) return rule.cat;
+      }
+    }
+    return "기타";
+  }
+
+  function normalizeCat(cat, memo) {
+    if (typeof cat === "string" && CATEGORIES.includes(cat)) return cat;
+    return inferCategory(memo);
+  }
+
+  function todayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatDateLabel(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return `${m}.${String(d).padStart(2, "0")} ${WEEKDAYS[dt.getDay()]}`;
+  }
+
+  function formatNumber(n) {
+    return Math.abs(n).toLocaleString("ko-KR");
+  }
+
+  function formatSigned(n) {
+    if (n < 0) return `-${formatNumber(n)}`;
+    if (n > 0) return `+${formatNumber(n)}`;
+    return "0";
+  }
+
+  // 목표는 서버 상태(serverState.goals)에서 읽는다. null이면 기본값(합계 900,000원).
+  function loadGoals() {
+    const out = {};
+    const raw = serverState.goals;
+    if (!raw || typeof raw !== "object") {
+      for (const cat of CATEGORIES) out[cat] = DEFAULT_GOALS[cat] || 0;
+      return out;
+    }
+    for (const cat of CATEGORIES) {
+      if (Object.prototype.hasOwnProperty.call(raw, cat)) {
+        const n = Number(raw[cat]);
+        if (isFinite(n) && n >= 0) out[cat] = Math.round(n);
+        else out[cat] = 0;
+      } else {
+        out[cat] = DEFAULT_GOALS[cat] || 0;
+      }
+    }
+    return out;
+  }
+
+  // 기간 설정 — 서버 상태(serverState.period)에서 읽는다. 미설정 시 기기 로컬 기준 20일~다음 달 19일
+  function isValidIsoDate(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const [y, m, d] = s.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function loadPeriod() {
+    const raw = serverState.period;
+    if (raw && isValidIsoDate(raw.start) && isValidIsoDate(raw.end) && raw.start <= raw.end) {
+      return { start: raw.start, end: raw.end };
+    }
+    return null;
+  }
+
+  // 기본 기간: 20일 ~ 다음 달 19일 (기기 로컬 today 기준)
+  //  - 20일 이후: 이번 달 20일 ~ 다음 달 19일
+  //  - 20일 전: 지난 달 20일 ~ 이번 달 19일
+  function defaultPeriod(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const pad = n => String(n).padStart(2, "0");
+    let startY = y;
+    let startM = m;
+    if (d < 20) {
+      startM = m - 1;
+      if (startM < 1) { startM = 12; startY = y - 1; }
+    }
+    let endY = startY;
+    let endM = startM + 1;
+    if (endM > 12) { endM = 1; endY = startY + 1; }
+    return {
+      start: `${startY}-${pad(startM)}-20`,
+      end: `${endY}-${pad(endM)}-19`
+    };
+  }
+
+  function activePeriod() {
+    return loadPeriod() || defaultPeriod(todayStr());
+  }
+
+  function dayNumber(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+  }
+
+  function remainingDaysInPeriod(period, today) {
+    if (today > period.end) return 0;
+    if (today < period.start) return dayNumber(period.end) - dayNumber(period.start) + 1;
+    return dayNumber(period.end) - dayNumber(today) + 1;
+  }
+
+  function formatShortDate(iso) {
+    const [, m, d] = iso.split("-").map(Number);
+    return `${m}.${String(d).padStart(2, "0")}`;
+  }
+
+  function formatPeriodLabel(period) {
+    return `${formatShortDate(period.start)}~${formatShortDate(period.end)}`;
+  }
+
+  function formatTodayLabel(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return `${m}월 ${d}일 ${WEEKDAYS[dt.getDay()]}`;
+  }
+
+  function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function serializeEntries(entries) {
+    return entries.map(e => ({
+      id: e.id,
+      date: e.date,
+      memo: e.memo,
+      amount: e.amount,
+      cat: e.cat,
+      order: typeof e.order === "number" ? e.order : 0
+    }));
+  }
+
+  function encodeBackupCode(entries) {
+    return toBase64Url(JSON.stringify(serializeEntries(entries)));
+  }
+
+  // 내역은 서버 상태(serverState.entries)에서 읽는다. 서버가 원본이다.
+  function loadEntries() {
+    const map = new Map();
+    for (const item of serverState.entries || []) {
+      if (!item || typeof item.id !== "string") continue;
+      map.set(item.id, { ...item, cat: normalizeCat(item.cat, item.memo) });
+    }
+    for (const item of DEFAULT_ENTRIES) {
+      if (!map.has(item.id)) map.set(item.id, { ...item, cat: normalizeCat(item.cat, item.memo) });
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return (b.order || 0) - (a.order || 0);
+    });
+  }
+
+  // ── 서버 동기화 (Netlify Functions + Netlify Blobs) ─────────────────────
+  // 추가·수정·삭제·설정 변경은 즉시 서버에 POST 한다.
+  // localStorage 캐시는 로딩 깜빡임 방지와 오프라인 표시용이고, 서버가 원본이다.
+  // 저장하지 못한 변경은 pendingOps에 쌓아 두었다가 연결되면 서버로 보낸다.
+  const API_URL = "/api/gagebu";
+  const KEY_HASH_PREFIX = "#key=";
+  const KEY_STORAGE = "gagebu_key";
+  const CACHE_KEY = "gagebu_cache_v1";
+  const PENDING_KEY = "gagebu_pending_v1";
+
+  let serverState = { entries: [], goals: null, period: null, updatedAt: null };
+  let accessKey = "";
+  let pendingOps = [];
+  let flushing = false;
+
+  function readKeyFromHash() {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith(KEY_HASH_PREFIX)) return "";
+    let raw = hash.slice(KEY_HASH_PREFIX.length);
+    try { raw = decodeURIComponent(raw); } catch (e) {}
+    return raw.split("&")[0].trim();
+  }
+
+  function stripKeyHash() {
+    try {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (e) {
+      window.location.hash = "";
+    }
+  }
+
+  function normalizeClientState(data) {
+    return {
+      entries: data && Array.isArray(data.entries) ? data.entries : [],
+      goals: data && data.goals && typeof data.goals === "object" ? data.goals : null,
+      period: data && data.period && typeof data.period === "object" ? data.period : null,
+      updatedAt: data && typeof data.updatedAt === "string" ? data.updatedAt : null
+    };
+  }
+
+  function readCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (raw && Array.isArray(raw.entries)) return normalizeClientState(raw);
+    } catch (e) {}
+    return null;
+  }
+
+  function writeCache() {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(serverState));
+    } catch (e) {}
+  }
+
+  function loadPending() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
+      pendingOps = Array.isArray(raw) ? raw.filter(op => op && typeof op.action === "string") : [];
+    } catch (e) {
+      pendingOps = [];
+    }
+  }
+
+  function savePending() {
+    try {
+      if (pendingOps.length) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingOps));
+      else localStorage.removeItem(PENDING_KEY);
+    } catch (e) {}
+  }
+
+  function applyOpToState(op) {
+    if (!op || typeof op !== "object") return;
+    if (op.action === "upsert" && op.entry && op.entry.id) {
+      const entry = { ...op.entry, cat: normalizeCat(op.entry.cat, op.entry.memo) };
+      const idx = serverState.entries.findIndex(e => e.id === entry.id);
+      if (idx >= 0) serverState.entries[idx] = { ...serverState.entries[idx], ...entry };
+      else serverState.entries.push(entry);
+    } else if (op.action === "delete") {
+      serverState.entries = serverState.entries.filter(e => e.id !== op.id);
+    } else if (op.action === "settings" && op.patch && typeof op.patch === "object") {
+      if (Object.prototype.hasOwnProperty.call(op.patch, "goals")) serverState.goals = op.patch.goals;
+      if (Object.prototype.hasOwnProperty.call(op.patch, "period")) serverState.period = op.patch.period;
+    } else if (op.action === "merge" && Array.isArray(op.entries)) {
+      const have = new Set(serverState.entries.map(e => e.id));
+      for (const e of op.entries) {
+        if (!e || !e.id) continue;
+        if (!have.has(e.id) || op.overwrite === true) {
+          serverState.entries = serverState.entries.filter(x => x.id !== e.id);
+          serverState.entries.push({ ...e, cat: normalizeCat(e.cat, e.memo) });
+          have.add(e.id);
+        }
+      }
+    } else if (op.action === "replace" && Array.isArray(op.entries)) {
+      serverState.entries = op.entries.slice();
+      if (Object.prototype.hasOwnProperty.call(op, "goals")) serverState.goals = op.goals;
+      if (Object.prototype.hasOwnProperty.call(op, "period")) serverState.period = op.period;
+    }
+  }
+
+  function setStatus(state) {
+    if (!saveStatusEl) return;
+    saveStatusEl.dataset.state = state;
+    saveStatusEl.textContent = state === "saved" ? "저장됨"
+      : state === "saving" ? "저장 중…"
+      : state === "offline" ? "오프라인"
+      : "불러오는 중…";
+  }
+
+  function updateServerNote() {
+    if (!serverStatusNote) return;
+    if (!accessKey) { serverStatusNote.textContent = ""; return; }
+    let text = "추가·수정·삭제한 내역은 서버에 바로 저장돼요.";
+    if (serverState.updatedAt) {
+      const dt = new Date(serverState.updatedAt);
+      if (!isNaN(dt.getTime())) {
+        const pad = n => String(n).padStart(2, "0");
+        text = `마지막 서버 저장: ${dt.getMonth() + 1}.${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+      }
+    }
+    serverStatusNote.textContent = text;
+  }
+
+  async function apiRequest(method, body) {
+    const headers = { "x-gagebu-key": accessKey };
+    const opts = { method, headers, cache: "no-store" };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(API_URL, opts);
+    if (res.status === 401) {
+      const err = new Error("unauthorized");
+      err.code = "unauthorized";
+      throw err;
+    }
+    if (!res.ok) {
+      const err = new Error("http_" + res.status);
+      err.code = "http";
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+
+  function enqueueOp(op) {
+    applyOpToState(op);
+    pendingOps.push(op);
+    savePending();
+    writeCache();
+    render();
+    setStatus("saving");
+    flushPending();
+  }
+
+  async function flushPending() {
+    if (flushing || !accessKey || !pendingOps.length) return;
+    flushing = true;
+    try {
+      while (pendingOps.length) {
+        const op = pendingOps[0];
+        const body = { action: op.action };
+        if (op.action === "upsert") body.entry = op.entry;
+        else if (op.action === "delete") body.id = op.id;
+        else if (op.action === "settings") body.patch = op.patch;
+        else if (op.action === "merge") body.entries = op.entries;
+        else if (op.action === "replace") {
+          body.entries = op.entries;
+          if (Object.prototype.hasOwnProperty.call(op, "goals")) body.goals = op.goals;
+          if (Object.prototype.hasOwnProperty.call(op, "period")) body.period = op.period;
+        }
+        let data;
+        try {
+          data = await apiRequest("POST", body);
+        } catch (err) {
+          if (err && err.code === "unauthorized") {
+            requireKey("접속 키가 맞지 않아요. 다시 입력해 주세요.");
+            return;
+          }
+          setStatus("offline");
+          updateServerNote();
+          return;
+        }
+        pendingOps.shift();
+        savePending();
+        serverState = normalizeClientState(data);
+        for (const rest of pendingOps) applyOpToState(rest);
+        writeCache();
+        updateServerNote();
+        render();
+      }
+      setStatus("saved");
+    } finally {
+      flushing = false;
+    }
+  }
+
+  async function fetchFromServer(opts) {
+    opts = opts || {};
+    if (!accessKey) { openKeyGate({}); return false; }
+    setStatus("loading");
+    try {
+      const data = await apiRequest("GET");
+      serverState = normalizeClientState(data);
+      loadPending();
+      if (pendingOps.length) {
+        for (const op of pendingOps) applyOpToState(op);
+      }
+      writeCache();
+      setStatus(pendingOps.length ? "offline" : "saved");
+      updateServerNote();
+      closeKeyGate();
+      render();
+      if ((window.location.hash || "").startsWith("#import=")) importFromHash();
+      if (pendingOps.length) flushPending();
+      if (opts.toast) showToast("서버에서 불러왔어요");
+      return true;
+    } catch (err) {
+      if (err && err.code === "unauthorized") {
+        requireKey("접속 키가 맞지 않아요. 다시 입력해 주세요.");
+        return false;
+      }
+      const cached = readCache();
+      if (!cached) {
+        setStatus("offline");
+        updateServerNote();
+        openKeyGate({ error: "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.", prefill: accessKey });
+        return false;
+      }
+      if (serverState.entries.length === 0) {
+        serverState = cached;
+        for (const op of pendingOps) applyOpToState(op);
+      }
+      setStatus("offline");
+      updateServerNote();
+      closeKeyGate();
+      render();
+      if (opts.toast) showToast("서버에 연결하지 못했어요. 오프라인으로 보여드려요");
+      return false;
+    }
+  }
+
+  function openKeyGate(opts) {
+    opts = opts || {};
+    keyDesc.textContent = opts.desc || "서버에 저장된 가계부를 열려면 접속 키를 입력해 주세요.";
+    keyError.textContent = opts.error || "";
+    keyInput.value = opts.prefill || "";
+    btnKeySubmit.disabled = !!opts.loading;
+    btnKeySubmit.textContent = opts.loading ? "불러오는 중…" : "열기";
+    keyGate.classList.add("open");
+    if (!opts.loading) {
+      setTimeout(() => { try { keyInput.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  function closeKeyGate() {
+    keyGate.classList.remove("open");
+  }
+
+  function requireKey(message) {
+    accessKey = "";
+    try { localStorage.removeItem(KEY_STORAGE); } catch (e) {}
+    setStatus("offline");
+    openKeyGate({ error: message || "" });
+  }
+
+  function boot() {
+    const hashKey = readKeyFromHash();
+    if (hashKey) {
+      accessKey = hashKey;
+      try { localStorage.setItem(KEY_STORAGE, hashKey); } catch (e) {}
+      stripKeyHash();
+    } else {
+      try { accessKey = (localStorage.getItem(KEY_STORAGE) || "").trim(); } catch (e) { accessKey = ""; }
+    }
+    loadPending();
+    if (!accessKey) {
+      render();
+      setStatus("offline");
+      openKeyGate({});
+      return;
+    }
+    const cached = readCache();
+    if (cached) {
+      serverState = cached;
+      for (const op of pendingOps) applyOpToState(op);
+      render();
+      setStatus("loading");
+      updateServerNote();
+      fetchFromServer();
+    } else {
+      openKeyGate({ loading: true, desc: "서버에서 내역을 불러오는 중이에요…" });
+      fetchFromServer();
+    }
+  }
+
+  let kind = "expense";
+  let selectedDateFilter = "ALL";
+  let selectedCatFilter = "ALL";
+  let editingId = null;
+  let editKind = "expense";
+  let inputCat = "기타";
+  let inputCatTouched = false;
+  let editCat = "기타";
+  let editCatTouched = false;
+  const initialHashImport = (window.location.hash || "").indexOf("#import=") !== -1;
+
+  const inputDate = document.getElementById("inputDate");
+  const inputMemo = document.getElementById("inputMemo");
+  const inputAmount = document.getElementById("inputAmount");
+  const btnExpense = document.getElementById("btnExpense");
+  const btnIncome = document.getElementById("btnIncome");
+  const btnAdd = document.getElementById("btnAdd");
+  const btnCopy = document.getElementById("btnCopy");
+  const filterStrip = document.getElementById("filterStrip");
+  const listRoot = document.getElementById("listRoot");
+  const netTotalEl = document.getElementById("netTotal");
+  const expenseTotalEl = document.getElementById("expenseTotal");
+  const incomeTotalEl = document.getElementById("incomeTotal");
+  const entryCountLabel = document.getElementById("entryCountLabel");
+
+  const editBackdrop = document.getElementById("editBackdrop");
+  const editDate = document.getElementById("editDate");
+  const editMemo = document.getElementById("editMemo");
+  const editAmount = document.getElementById("editAmount");
+  const editExpense = document.getElementById("editExpense");
+  const editIncome = document.getElementById("editIncome");
+  const btnCloseEdit = document.getElementById("btnCloseEdit");
+  const btnSaveEdit = document.getElementById("btnSaveEdit");
+  const btnDelete = document.getElementById("btnDelete");
+  const toastEl = document.getElementById("toast");
+  const inputCatsEl = document.getElementById("inputCats");
+  const editCatsEl = document.getElementById("editCats");
+  const catRoot = document.getElementById("catRoot");
+  const catTotalLabel = document.getElementById("catTotalLabel");
+  const dailyRoot = document.getElementById("dailyRoot");
+  const dailyScopeLabel = document.getElementById("dailyScopeLabel");
+  const periodLabel = document.getElementById("periodLabel");
+  const todayBadge = document.getElementById("todayBadge");
+  const todayBody = document.getElementById("todayBody");
+  const btnSettings = document.getElementById("btnSettings");
+  const settingsBackdrop = document.getElementById("settingsBackdrop");
+  const btnCloseSettings = document.getElementById("btnCloseSettings");
+  const goalInputsEl = document.getElementById("goalInputs");
+  const goalTotalPreview = document.getElementById("goalTotalPreview");
+  const btnSaveGoals = document.getElementById("btnSaveGoals");
+  const btnResetGoals = document.getElementById("btnResetGoals");
+  const goalSectionLabel = document.getElementById("goalSectionLabel");
+  const periodStart = document.getElementById("periodStart");
+  const periodEnd = document.getElementById("periodEnd");
+  const btnSavePeriod = document.getElementById("btnSavePeriod");
+  const btnResetPeriod = document.getElementById("btnResetPeriod");
+  const btnExportCsv = document.getElementById("btnExportCsv");
+  const btnExportJson = document.getElementById("btnExportJson");
+  const btnImportClip = document.getElementById("btnImportClip");
+  const btnImportCode = document.getElementById("btnImportCode");
+  const btnCopyCode = document.getElementById("btnCopyCode");
+  const codeBackdrop = document.getElementById("codeBackdrop");
+  const codeTitle = document.getElementById("codeTitle");
+  const codeNote = document.getElementById("codeNote");
+  const codeInput = document.getElementById("codeInput");
+  const btnCloseCode = document.getElementById("btnCloseCode");
+  const btnDoImport = document.getElementById("btnDoImport");
+  const codeActions = document.getElementById("codeActions");
+  const emptyImportCard = document.getElementById("emptyImportCard");
+  const btnEmptyClip = document.getElementById("btnEmptyClip");
+  const btnEmptyCode = document.getElementById("btnEmptyCode");
+  const saveStatusEl = document.getElementById("saveStatus");
+  const keyGate = document.getElementById("keyGate");
+  const keyForm = document.getElementById("keyForm");
+  const keyDesc = document.getElementById("keyDesc");
+  const keyInput = document.getElementById("keyInput");
+  const keyError = document.getElementById("keyError");
+  const btnKeySubmit = document.getElementById("btnKeySubmit");
+  const btnServerRefresh = document.getElementById("btnServerRefresh");
+  const serverStatusNote = document.getElementById("serverStatusNote");
+
+  inputDate.value = todayStr();
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  function parseAmount(raw) {
+    const digits = String(raw || "").replace(/[^0-9]/g, "");
+    return digits ? parseInt(digits, 10) : 0;
+  }
+
+  function formatInputLive(el) {
+    const val = parseAmount(el.value);
+    el.value = val ? val.toLocaleString("ko-KR") : "";
+  }
+
+  inputAmount.addEventListener("input", () => formatInputLive(inputAmount));
+  editAmount.addEventListener("input", () => formatInputLive(editAmount));
+
+  function setKind(next) {
+    kind = next;
+    btnExpense.classList.toggle("active", kind === "expense");
+    btnIncome.classList.toggle("active", kind === "income");
+  }
+  btnExpense.addEventListener("click", () => setKind("expense"));
+  btnIncome.addEventListener("click", () => setKind("income"));
+
+  function setEditKind(next) {
+    editKind = next;
+    editExpense.classList.toggle("active", editKind === "expense");
+    editIncome.classList.toggle("active", editKind === "income");
+  }
+  editExpense.addEventListener("click", () => setEditKind("expense"));
+  editIncome.addEventListener("click", () => setEditKind("income"));
+
+  function renderCatChips(container, current, onPick) {
+    if (!container) return;
+    container.innerHTML = "";
+    for (const cat of CATEGORIES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-chip" + (cat === current ? " active" : "");
+      btn.setAttribute("aria-pressed", cat === current ? "true" : "false");
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = CAT_COLORS[cat];
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(cat));
+      btn.addEventListener("click", () => onPick(cat));
+      container.appendChild(btn);
+    }
+  }
+
+  function refreshInputCats() {
+    renderCatChips(inputCatsEl, inputCat, cat => {
+      inputCat = cat;
+      inputCatTouched = true;
+      refreshInputCats();
+    });
+  }
+
+  function refreshEditCats() {
+    renderCatChips(editCatsEl, editCat, cat => {
+      editCat = cat;
+      editCatTouched = true;
+      refreshEditCats();
+    });
+  }
+
+  inputMemo.addEventListener("input", () => {
+    if (inputCatTouched) return;
+    const next = inferCategory(inputMemo.value);
+    if (next === inputCat) return;
+    inputCat = next;
+    refreshInputCats();
+  });
+
+  editMemo.addEventListener("input", () => {
+    if (editCatTouched) return;
+    const next = inferCategory(editMemo.value);
+    if (next === editCat) return;
+    editCat = next;
+    refreshEditCats();
+  });
+
+  refreshInputCats();
+  refreshEditCats();
+
+  document.querySelectorAll(".chip-btn[data-add]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const add = parseInt(btn.dataset.add, 10);
+      const cur = parseAmount(inputAmount.value);
+      inputAmount.value = (cur + add).toLocaleString("ko-KR");
+      inputAmount.focus();
+    });
+  });
+
+  function addNewEntry() {
+    const memo = inputMemo.value.trim();
+    const num = parseAmount(inputAmount.value);
+    const date = inputDate.value || todayStr();
+    if (!memo) {
+      inputMemo.focus();
+      showToast("내역을 적어주세요");
+      return;
+    }
+    if (!num) {
+      inputAmount.focus();
+      showToast("금액을 적어주세요");
+      return;
+    }
+    const signed = kind === "expense" ? -num : num;
+    const entry = {
+      id: "u" + Date.now().toString(36),
+      date,
+      memo,
+      amount: signed,
+      cat: inputCatTouched ? inputCat : inferCategory(memo),
+      order: Date.now()
+    };
+    inputMemo.value = "";
+    inputAmount.value = "";
+    inputCat = "기타";
+    inputCatTouched = false;
+    refreshInputCats();
+    setKind("expense");
+    enqueueOp({ action: "upsert", entry });
+    showToast("기록했어요");
+  }
+
+  btnAdd.addEventListener("click", addNewEntry);
+  inputAmount.addEventListener("keydown", e => {
+    if (e.key === "Enter") addNewEntry();
+  });
+  inputMemo.addEventListener("keydown", e => {
+    if (e.key === "Enter") inputAmount.focus();
+  });
+
+  function openEdit(entry) {
+    editingId = entry.id;
+    editDate.value = entry.date;
+    editMemo.value = entry.memo;
+    editAmount.value = formatNumber(entry.amount);
+    editCat = normalizeCat(entry.cat, entry.memo);
+    editCatTouched = false;
+    refreshEditCats();
+    setEditKind(entry.amount < 0 ? "expense" : "income");
+    editBackdrop.classList.add("open");
+  }
+
+  function closeEdit() {
+    editingId = null;
+    editBackdrop.classList.remove("open");
+  }
+
+  btnCloseEdit.addEventListener("click", closeEdit);
+  editBackdrop.addEventListener("click", e => {
+    if (e.target === editBackdrop) closeEdit();
+  });
+
+  btnSaveEdit.addEventListener("click", () => {
+    if (!editingId) return;
+    const memo = editMemo.value.trim();
+    const num = parseAmount(editAmount.value);
+    if (!memo || !num) {
+      showToast("내역과 금액을 확인해주세요");
+      return;
+    }
+    const entries = loadEntries();
+    const prev = entries.find(x => x.id === editingId);
+    const entry = {
+      id: editingId,
+      date: editDate.value || todayStr(),
+      memo,
+      amount: editKind === "expense" ? -num : num,
+      cat: editCatTouched ? editCat : normalizeCat(editCat, memo),
+      order: prev ? prev.order : Date.now()
+    };
+    closeEdit();
+    enqueueOp({ action: "upsert", entry });
+    showToast("수정했어요");
+  });
+
+  btnDelete.addEventListener("click", () => {
+    if (!editingId) return;
+    const id = editingId;
+    closeEdit();
+    enqueueOp({ action: "delete", id });
+    showToast("삭제했어요");
+  });
+
+  const plainBox = document.getElementById("plainBox");
+  let showPlain = false;
+
+  btnCopy.addEventListener("click", () => {
+    showPlain = !showPlain;
+    btnCopy.textContent = showPlain ? "목록으로 보기" : "텍스트로 보기";
+    if (!showPlain) {
+      plainBox.style.display = "none";
+      return;
+    }
+    const entries = loadEntries();
+    const filtered = entries.filter(e =>
+      (selectedDateFilter === "ALL" || e.date === selectedDateFilter) &&
+      (selectedCatFilter === "ALL" || e.cat === selectedCatFilter)
+    );
+    plainBox.textContent = filtered.map(e =>
+      `${formatDateLabel(e.date)}  [${e.cat}]  ${e.memo}  ${e.amount < 0 ? "-" : ""}${formatNumber(e.amount)}`
+    ).join("\n");
+    plainBox.style.display = "block";
+    showToast("길게 눌러 복사하세요");
+  });
+
+  function buildCatDaily(goals, monthByCat, daysLeft) {
+    const plan = new Map();
+    for (const cat of CATEGORIES) {
+      const goal = goals[cat] || 0;
+      if (goal <= 0) continue;
+      const spent = (monthByCat && monthByCat.get(cat)) || 0;
+      const left = goal - spent;
+      const daily = (left > 0 && daysLeft > 0)
+        ? Math.floor(left / daysLeft / 100) * 100
+        : 0;
+      plan.set(cat, { goal, spent, left, daily });
+    }
+    return plan;
+  }
+
+  function renderCategoryCard(scopeEntries, goals, monthByCat, catDaily) {
+    if (!catRoot) return;
+    goals = goals || {};
+    const totals = new Map();
+    let grand = 0;
+    for (const e of scopeEntries) {
+      if (e.amount >= 0) continue;
+      const val = Math.abs(e.amount);
+      totals.set(e.cat, (totals.get(e.cat) || 0) + val);
+      grand += val;
+    }
+    if (catTotalLabel) {
+      let goalTotal = 0;
+      for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
+      if (selectedDateFilter !== "ALL") {
+        catTotalLabel.textContent = `${formatShortDate(selectedDateFilter)} 기준 · 쓴 돈 ${formatNumber(grand)}원`;
+      } else {
+        catTotalLabel.textContent = goalTotal > 0
+          ? `목표 ${formatNumber(goalTotal)}원 · 쓴 돈 ${formatNumber(grand)}원`
+          : `쓴 돈 ${formatNumber(grand)}원`;
+      }
+    }
+    catRoot.innerHTML = "";
+    const spentRows = Array.from(totals.entries())
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const goalOnlyRows = CATEGORIES
+      .filter(cat => !(totals.get(cat) > 0) && (goals[cat] || 0) > 0)
+      .map(cat => [cat, 0]);
+    const sorted = spentRows.concat(goalOnlyRows);
+    if (!sorted.length) {
+      catRoot.innerHTML = `<div class="empty">지출 내역이 없어요</div>`;
+      return;
+    }
+    for (const [cat, sum] of sorted) {
+      const ratio = grand > 0 ? (sum / grand) * 100 : 0;
+      const pctText = `${Math.round(ratio)}%`;
+      const color = CAT_COLORS[cat] || CAT_COLORS["기타"];
+      const active = selectedCatFilter === cat;
+      const goal = goals[cat] || 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-row" + (active ? " active" : "");
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.setAttribute("aria-label", `${cat} ${formatNumber(sum)}원 ${pctText}${active ? " · 필터 해제" : " · 내역 보기"}`);
+
+      const top = document.createElement("span");
+      top.className = "cat-row-top";
+      const name = document.createElement("span");
+      name.className = "cat-name";
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = color;
+      name.appendChild(dot);
+      name.appendChild(document.createTextNode(cat));
+      const amt = document.createElement("span");
+      amt.className = "cat-amt";
+      amt.textContent = sum > 0 ? `-${formatNumber(sum)}원` : "0원";
+      const pct = document.createElement("span");
+      pct.className = "cat-pct";
+      pct.textContent = pctText;
+      top.appendChild(name);
+      top.appendChild(amt);
+      top.appendChild(pct);
+
+      const bar = document.createElement("span");
+      bar.className = "cat-bar";
+      const fill = document.createElement("i");
+      fill.style.width = `${ratio.toFixed(1)}%`;
+      fill.style.background = color;
+      bar.appendChild(fill);
+
+      btn.appendChild(top);
+      btn.appendChild(bar);
+
+      if (goal > 0) {
+        const spentThisMonth = (monthByCat && monthByCat.get(cat)) || 0;
+        const left = goal - spentThisMonth;
+        const plan = catDaily && catDaily.get(cat);
+        const daily = plan ? plan.daily : 0;
+        const goalEl = document.createElement("span");
+        goalEl.className = "cat-goal";
+        if (left < 0) {
+          const over = document.createElement("span");
+          over.className = "over";
+          over.textContent = `${formatNumber(-left)}원 초과`;
+          goalEl.appendChild(over);
+        } else {
+          goalEl.textContent = `오늘 ${formatNumber(daily)}원 · 남은 ${formatNumber(left)}원`;
+        }
+        btn.appendChild(goalEl);
+      }
+
+      btn.addEventListener("click", () => {
+        selectedCatFilter = selectedCatFilter === cat ? "ALL" : cat;
+        render();
+      });
+      catRoot.appendChild(btn);
+    }
+  }
+
+  function renderDailyCard(scopeEntries) {
+    if (!dailyRoot) return;
+    const byDate = new Map();
+    for (const e of scopeEntries) {
+      if (!byDate.has(e.date)) byDate.set(e.date, { expense: 0, count: 0 });
+      const d = byDate.get(e.date);
+      d.count++;
+      if (e.amount < 0) d.expense += Math.abs(e.amount);
+    }
+    if (dailyScopeLabel) {
+      dailyScopeLabel.textContent = selectedCatFilter === "ALL" ? "쓴 돈 기준" : `${selectedCatFilter}만 · 쓴 돈 기준`;
+    }
+    dailyRoot.innerHTML = "";
+    const dates = Array.from(byDate.keys()).sort((a, b) => b.localeCompare(a));
+    if (!dates.length) {
+      dailyRoot.innerHTML = `<div class="empty">아직 기록이 없어요</div>`;
+      return;
+    }
+    for (const date of dates) {
+      const info = byDate.get(date);
+      const active = selectedDateFilter === date;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "daily-row" + (active ? " active" : "");
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+
+      const dateEl = document.createElement("span");
+      dateEl.className = "daily-date";
+      dateEl.textContent = formatDateLabel(date);
+      const countEl = document.createElement("span");
+      countEl.className = "daily-count";
+      countEl.textContent = `${info.count}건`;
+      const amtEl = document.createElement("span");
+      amtEl.className = "daily-amt" + (info.expense > 0 ? "" : " zero");
+      amtEl.textContent = info.expense > 0 ? `-${formatNumber(info.expense)}원` : "0원";
+
+      btn.appendChild(dateEl);
+      btn.appendChild(countEl);
+      btn.appendChild(amtEl);
+      btn.addEventListener("click", () => {
+        selectedDateFilter = selectedDateFilter === date ? "ALL" : date;
+        render();
+      });
+      dailyRoot.appendChild(btn);
+    }
+  }
+
+  function render() {
+    const entries = loadEntries();
+
+    let expenseSum = 0;
+    let incomeSum = 0;
+    for (const e of entries) {
+      if (e.amount < 0) expenseSum += Math.abs(e.amount);
+      else incomeSum += e.amount;
+    }
+    const balance = incomeSum - expenseSum;
+    netTotalEl.innerHTML = `${balance < 0 ? "-" : ""}${formatNumber(balance)}<span class="unit">원</span>`;
+    expenseTotalEl.textContent = `-${formatNumber(expenseSum)}원`;
+    incomeTotalEl.textContent = `+${formatNumber(incomeSum)}원`;
+    entryCountLabel.textContent = `${entries.length}건`;
+
+    const today = todayStr();
+    const period = activePeriod();
+    const goals = loadGoals();
+    let goalTotal = 0;
+    for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
+    let monthSpent = 0;
+    let todaySpent = 0;
+    const monthByCat = new Map();
+    for (const e of entries) {
+      if (e.amount >= 0) continue;
+      const v = Math.abs(e.amount);
+      if (e.date >= period.start && e.date <= period.end) {
+        monthSpent += v;
+        monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
+      }
+      if (e.date === today) todaySpent += v;
+    }
+    const remainingDays = remainingDaysInPeriod(period, today);
+    const catDaily = buildCatDaily(goals, monthByCat, remainingDays);
+    renderTodayCard({
+      goals,
+      goalTotal,
+      monthSpent,
+      todaySpent,
+      monthByCat,
+      today,
+      period,
+      remainingDays,
+      catDaily
+    });
+    if (emptyImportCard) {
+      emptyImportCard.hidden = !(entries.length === 0 && !initialHashImport);
+    }
+
+    const dates = Array.from(new Set(entries.map(e => e.date)));
+    if (selectedDateFilter !== "ALL" && !dates.includes(selectedDateFilter)) {
+      selectedDateFilter = "ALL";
+    }
+    const catsInData = new Set(entries.map(e => e.cat));
+    if (selectedCatFilter !== "ALL" && !catsInData.has(selectedCatFilter)) {
+      selectedCatFilter = "ALL";
+    }
+
+    const dateScoped = selectedDateFilter === "ALL"
+      ? entries
+      : entries.filter(e => e.date === selectedDateFilter);
+    const catScoped = selectedCatFilter === "ALL"
+      ? entries
+      : entries.filter(e => e.cat === selectedCatFilter);
+
+    renderCategoryCard(dateScoped, goals, monthByCat, catDaily);
+    renderDailyCard(catScoped);
+
+    filterStrip.innerHTML = "";
+    const allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = "filter-chip" + (selectedDateFilter === "ALL" && selectedCatFilter === "ALL" ? " active" : "");
+    allChip.textContent = "전체";
+    allChip.addEventListener("click", () => {
+      selectedDateFilter = "ALL";
+      selectedCatFilter = "ALL";
+      render();
+    });
+    filterStrip.appendChild(allChip);
+
+    if (selectedCatFilter !== "ALL") {
+      const catChip = document.createElement("button");
+      catChip.type = "button";
+      catChip.className = "filter-chip active";
+      catChip.textContent = `${selectedCatFilter} ✕`;
+      catChip.setAttribute("aria-label", `${selectedCatFilter} 필터 해제`);
+      catChip.addEventListener("click", () => {
+        selectedCatFilter = "ALL";
+        render();
+      });
+      filterStrip.appendChild(catChip);
+    }
+
+    for (const d of dates) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "filter-chip" + (selectedDateFilter === d ? " active" : "");
+      chip.textContent = formatDateLabel(d);
+      chip.addEventListener("click", () => { selectedDateFilter = d; render(); });
+      filterStrip.appendChild(chip);
+    }
+
+    const visible = entries.filter(e =>
+      (selectedDateFilter === "ALL" || e.date === selectedDateFilter) &&
+      (selectedCatFilter === "ALL" || e.cat === selectedCatFilter)
+    );
+
+    listRoot.innerHTML = "";
+    if (!visible.length) {
+      const filtered = selectedDateFilter !== "ALL" || selectedCatFilter !== "ALL";
+      listRoot.innerHTML = `<div class="empty">${filtered ? "조건에 맞는 내역이 없어요" : "아직 기록이 없어요"}</div>`;
+      return;
+    }
+
+    const groups = new Map();
+    for (const e of visible) {
+      if (!groups.has(e.date)) groups.set(e.date, []);
+      groups.get(e.date).push(e);
+    }
+
+    for (const [date, items] of groups.entries()) {
+      const dayBox = document.createElement("div");
+      dayBox.className = "day-group";
+      let dayExpense = 0;
+      let dayIncome = 0;
+      for (const it of items) {
+        if (it.amount < 0) dayExpense += Math.abs(it.amount);
+        else dayIncome += it.amount;
+      }
+
+      const header = document.createElement("div");
+      header.className = "day-header";
+      const expenseText = dayExpense > 0 ? `-${formatNumber(dayExpense)}원` : "0원";
+      header.innerHTML =
+        `<span class="day-date">${formatDateLabel(date)}</span>` +
+        `<span class="day-sums">` +
+        `<span class="day-expense">쓴 돈 ${expenseText}</span>` +
+        (dayIncome > 0 ? `<span class="day-income">+${formatNumber(dayIncome)}원</span>` : "") +
+        `</span>`;
+      dayBox.appendChild(header);
+
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+
+        const left = document.createElement("div");
+        left.className = "row-left";
+        const memo = document.createElement("span");
+        memo.className = "row-memo";
+        memo.textContent = item.memo;
+        left.appendChild(memo);
+        const cat = document.createElement("span");
+        cat.className = "row-cat";
+        const color = CAT_COLORS[item.cat] || CAT_COLORS["기타"];
+        cat.style.color = color;
+        cat.style.background = color + "1f";
+        cat.textContent = item.cat;
+        left.appendChild(cat);
+
+        const amt = document.createElement("span");
+        amt.className = "row-amount " + (item.amount < 0 ? "expense" : "income");
+        amt.textContent = formatSigned(item.amount);
+
+        row.appendChild(left);
+        row.appendChild(amt);
+        row.addEventListener("click", () => openEdit(item));
+        row.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openEdit(item);
+          }
+        });
+        dayBox.appendChild(row);
+      }
+
+      listRoot.appendChild(dayBox);
+    }
+  }
+
+  function buildTodayMeta(todaySpent, middle, suffix) {
+    const parts = [`오늘 ${formatNumber(todaySpent)}원`];
+    if (middle) parts.push(middle);
+    if (suffix) parts.push(suffix);
+    const desc = document.createElement("div");
+    desc.className = "today-desc";
+    desc.textContent = parts.join(" · ");
+    return desc;
+  }
+
+  function renderTodayCats(ctx) {
+    const el = document.getElementById("todayCats");
+    if (!el) return;
+    el.innerHTML = "";
+    const plan = ctx.catDaily;
+    if (!plan || !plan.size || ctx.remainingDays <= 0) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    for (const [cat, info] of plan) {
+      const over = info.left < 0;
+      const chip = document.createElement("div");
+      chip.className = "today-cat-chip" + (over ? " over" : "");
+      chip.dataset.cat = cat;
+      chip.setAttribute(
+        "aria-label",
+        over ? `${cat} 목표 초과` : `${cat} 오늘 쓸 돈 ${formatNumber(info.daily)}원`
+      );
+      const name = document.createElement("span");
+      name.className = "today-cat-name";
+      name.textContent = cat;
+      const amt = document.createElement("strong");
+      amt.className = "today-cat-amt";
+      amt.textContent = over ? "초과" : formatNumber(info.daily);
+      chip.appendChild(name);
+      chip.appendChild(amt);
+      el.appendChild(chip);
+    }
+  }
+
+  function renderTodayCard(ctx) {
+    if (!todayBody) return;
+    const { goalTotal, monthSpent, todaySpent, remainingDays, period } = ctx;
+
+    if (periodLabel) periodLabel.textContent = formatPeriodLabel(period);
+
+    if (todayBadge) {
+      if (goalTotal <= 0) {
+        todayBadge.hidden = true;
+        todayBadge.textContent = "";
+      } else {
+        todayBadge.hidden = false;
+        todayBadge.textContent = remainingDays > 0 ? `D-${remainingDays}` : "종료";
+        todayBadge.setAttribute("aria-label", remainingDays > 0 ? `${remainingDays}일 남음` : "기간 종료");
+      }
+    }
+
+    todayBody.innerHTML = "";
+    renderTodayCats(ctx);
+
+    const remaining = goalTotal - monthSpent;
+    const daysText = remainingDays > 0 ? `${remainingDays}일 남음` : "";
+
+    if (goalTotal <= 0) {
+      const msg = document.createElement("div");
+      msg.className = "today-figure empty-msg";
+      msg.textContent = "목표를 세우면 오늘 쓸 돈을 알려드려요";
+      todayBody.appendChild(msg);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "today-cta";
+      btn.id = "btnTodayGoal";
+      btn.textContent = "목표 설정";
+      btn.addEventListener("click", () => openSettings({ focusGoal: true }));
+      todayBody.appendChild(btn);
+
+      todayBody.appendChild(buildTodayMeta(todaySpent, daysText, ""));
+      return;
+    }
+
+    if (remainingDays <= 0) {
+      const fig = document.createElement("div");
+      fig.className = "today-figure empty-msg";
+      fig.textContent = "기간이 끝났어요";
+      todayBody.appendChild(fig);
+      const mid = remaining > 0
+        ? `잔액 ${formatNumber(remaining)}원`
+        : `초과 ${formatNumber(-remaining)}원`;
+      todayBody.appendChild(buildTodayMeta(todaySpent, mid, ""));
+      return;
+    }
+
+    if (remaining <= 0) {
+      const fig = document.createElement("div");
+      fig.className = "today-figure over";
+      fig.textContent = "목표를 다 썼어요";
+      todayBody.appendChild(fig);
+      todayBody.appendChild(buildTodayMeta(todaySpent, `초과 ${formatNumber(-remaining)}원`, daysText));
+      return;
+    }
+
+    const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
+    const fig = document.createElement("div");
+    fig.className = "today-figure";
+    fig.appendChild(document.createTextNode(formatNumber(perDay)));
+    const unit = document.createElement("span");
+    unit.className = "unit";
+    unit.textContent = "원";
+    fig.appendChild(unit);
+    todayBody.appendChild(fig);
+    todayBody.appendChild(buildTodayMeta(todaySpent, `잔액 ${formatNumber(remaining)}원`, daysText));
+  }
+
+  function decodeImportPayload(raw) {
+    let s = String(raw == null ? "" : raw).trim();
+    if (!s) return null;
+    // 링크가 통째로 붙여넣어진 경우 #import= 뒤만 사용
+    const marker = "#import=";
+    const markerIdx = s.indexOf(marker);
+    if (markerIdx !== -1) s = s.slice(markerIdx + marker.length).trim();
+    if (!s) return null;
+
+    // 1) 날 JSON 배열
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    // 2) URL-safe Base64(UTF-8 JSON) — 해시에는 서버로 전송되지 않음
+    try {
+      const b64 = s.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const text = new TextDecoder("utf-8").decode(bytes);
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    // 3) encodeURIComponent(JSON) 형식도 허용
+    try {
+      const parsed = JSON.parse(decodeURIComponent(s));
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    return null;
+  }
+
+  function importEntryItems(items) {
+    const have = new Set(loadEntries().map(e => e.id));
+    const fresh = [];
+    for (const item of items) {
+      if (!item || typeof item.id !== "string" || !item.id) continue;
+      if (typeof item.date !== "string" || !item.date) continue;
+      if (typeof item.memo !== "string") continue;
+      if (typeof item.amount !== "number" || !isFinite(item.amount)) continue;
+      if (have.has(item.id)) continue;
+      have.add(item.id);
+      fresh.push({
+        id: item.id,
+        date: item.date,
+        memo: item.memo,
+        amount: Math.round(item.amount),
+        cat: normalizeCat(item.cat, item.memo),
+        order: typeof item.order === "number" ? item.order : 0
+      });
+    }
+    if (!fresh.length) return 0;
+    enqueueOp({ action: "merge", entries: fresh });
+    return fresh.length;
+  }
+
+  function importFromHash() {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#import=")) return false;
+    const raw = hash.slice("#import=".length);
+    const items = decodeImportPayload(raw);
+    // 해시를 주소창·방문 기록에서 즉시 제거
+    try {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (e) {
+      window.location.hash = "";
+    }
+    if (!items) {
+      showToast("불러올 내역을 읽지 못했어요");
+      return false;
+    }
+    const imported = importEntryItems(items);
+    showToast(`${imported}건 불러왔어요`);
+    return true;
+  }
+
+  function csvEscape(value) {
+    const s = String(value == null ? "" : value);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function buildCsv(entries) {
+    const rows = [["날짜", "내역", "카테고리", "금액"]];
+    for (const e of entries) {
+      rows.push([e.date, e.memo, e.cat, String(e.amount)]);
+    }
+    return "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\r\n") + "\r\n";
+  }
+
+  function buildBackupJson(entries) {
+    return JSON.stringify(serializeEntries(entries), null, 2) + "\n";
+  }
+
+  function triggerDownload(filename, content, mime) {
+    try {
+      if (!("download" in HTMLAnchorElement.prototype)) return false;
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 1500);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderGoalInputs() {
+    if (!goalInputsEl) return;
+    const goals = loadGoals();
+    goalInputsEl.innerHTML = "";
+    for (const cat of CATEGORIES) {
+      const row = document.createElement("label");
+      row.className = "goal-row";
+      const name = document.createElement("span");
+      name.className = "cat-name";
+      const dot = document.createElement("i");
+      dot.className = "cat-dot";
+      dot.style.background = CAT_COLORS[cat] || CAT_COLORS["기타"];
+      name.appendChild(dot);
+      name.appendChild(document.createTextNode(cat));
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.className = "field goal-field";
+      input.dataset.cat = cat;
+      input.placeholder = "0";
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", `${cat} 월 목표 금액`);
+      input.value = goals[cat] > 0 ? goals[cat].toLocaleString("ko-KR") : "";
+      input.addEventListener("input", () => {
+        formatInputLive(input);
+        updateGoalTotalPreview();
+      });
+      const unit = document.createElement("span");
+      unit.className = "goal-unit";
+      unit.textContent = "원";
+      row.appendChild(name);
+      row.appendChild(input);
+      row.appendChild(unit);
+      goalInputsEl.appendChild(row);
+    }
+    updateGoalTotalPreview();
+  }
+
+  function updateGoalTotalPreview() {
+    if (!goalInputsEl || !goalTotalPreview) return;
+    let total = 0;
+    goalInputsEl.querySelectorAll(".goal-field").forEach(input => {
+      total += parseAmount(input.value);
+    });
+    goalTotalPreview.textContent = `${total.toLocaleString("ko-KR")}원`;
+  }
+
+  let codeSheetMode = "import";
+
+  function fillPeriodInputs() {
+    if (!periodStart || !periodEnd) return;
+    const period = activePeriod();
+    periodStart.value = period.start;
+    periodEnd.value = period.end;
+  }
+
+  function refreshSettingsLabels() {
+    if (!goalSectionLabel) return;
+    goalSectionLabel.textContent = `${formatPeriodLabel(activePeriod())} 카테고리 목표`;
+  }
+
+  function openSettings(opts) {
+    fillPeriodInputs();
+    refreshSettingsLabels();
+    renderGoalInputs();
+    settingsBackdrop.classList.add("open");
+    if (opts && opts.focusGoal) {
+      const section = document.getElementById("goalSection");
+      if (section && section.scrollIntoView) {
+        try { section.scrollIntoView({ block: "start" }); } catch (e) {}
+      }
+      const first = goalInputsEl && goalInputsEl.querySelector(".goal-field");
+      if (first) {
+        try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+      }
+    }
+  }
+
+  function closeCodeSheet() {
+    if (codeBackdrop) codeBackdrop.classList.remove("open");
+  }
+
+  function closeSettings() {
+    settingsBackdrop.classList.remove("open");
+    closeCodeSheet();
+  }
+
+  function openCodeSheet(mode, prefill) {
+    codeSheetMode = mode === "copy" ? "copy" : "import";
+    if (codeSheetMode === "copy") {
+      codeTitle.textContent = "내역 코드";
+      codeNote.textContent = "길게 눌러 복사해 주세요";
+      codeNote.style.display = "block";
+      codeInput.value = prefill || "";
+      codeInput.readOnly = true;
+      codeActions.style.display = "none";
+    } else {
+      codeTitle.textContent = "코드로 불러오기";
+      codeNote.textContent = "백업 코드나 #import= 링크를 붙여넣고 불러오기를 누르세요.";
+      codeNote.style.display = "block";
+      codeInput.value = prefill || "";
+      codeInput.readOnly = false;
+      codeActions.style.display = "";
+    }
+    codeBackdrop.classList.add("open");
+    try {
+      codeInput.focus();
+      if (codeSheetMode === "copy") {
+        codeInput.select();
+        codeInput.setSelectionRange(0, codeInput.value.length);
+      } else {
+        codeInput.setSelectionRange(codeInput.value.length, codeInput.value.length);
+      }
+    } catch (e) {}
+  }
+
+  async function copyBackupCode() {
+    const code = encodeBackupCode(loadEntries());
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      }
+    } catch (e) {
+      ok = false;
+    }
+    if (ok) {
+      showToast("복사했어요");
+    } else {
+      openCodeSheet("copy", code);
+    }
+  }
+
+  function handleImportText(raw) {
+    const items = decodeImportPayload(raw);
+    if (!items) {
+      showToast("불러올 내역을 읽지 못했어요");
+      return false;
+    }
+    const imported = importEntryItems(items);
+    closeSettings();
+    showToast(`${imported}건 불러왔어요`);
+    return true;
+  }
+
+  async function importFromClipboard() {
+    let text = "";
+    let readOk = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        text = await navigator.clipboard.readText();
+        readOk = true;
+      }
+    } catch (e) {
+      readOk = false;
+    }
+    if (!readOk) {
+      showToast("붙여넣기 창이 열려요");
+      openCodeSheet("import");
+      return;
+    }
+    const items = decodeImportPayload(text);
+    if (!items) {
+      showToast("클립보드에서 백업 코드를 찾지 못했어요");
+      openCodeSheet("import", text);
+      return;
+    }
+    const imported = importEntryItems(items);
+    closeSettings();
+    showToast(`${imported}건 불러왔어요`);
+  }
+
+  btnSettings.addEventListener("click", () => openSettings());
+  btnCloseSettings.addEventListener("click", closeSettings);
+  settingsBackdrop.addEventListener("click", e => {
+    if (e.target === settingsBackdrop) closeSettings();
+  });
+
+  btnSaveGoals.addEventListener("click", () => {
+    const goals = {};
+    goalInputsEl.querySelectorAll(".goal-field").forEach(input => {
+      goals[input.dataset.cat] = parseAmount(input.value);
+    });
+    enqueueOp({ action: "settings", patch: { goals } });
+    closeSettings();
+    showToast("목표를 저장했어요");
+  });
+
+  if (btnResetGoals) {
+    btnResetGoals.addEventListener("click", () => {
+      enqueueOp({ action: "settings", patch: { goals: null } });
+      renderGoalInputs();
+      showToast("기본 목표(900,000원)로 돌렸어요");
+    });
+  }
+
+  if (btnSavePeriod) {
+    btnSavePeriod.addEventListener("click", () => {
+      const start = periodStart ? periodStart.value : "";
+      const end = periodEnd ? periodEnd.value : "";
+      if (!start || !end) {
+        showToast("시작일과 종료일을 모두 골라주세요");
+        return;
+      }
+      if (!isValidIsoDate(start) || !isValidIsoDate(end)) {
+        showToast("날짜를 다시 확인해주세요");
+        return;
+      }
+      if (start > end) {
+        showToast("시작일이 종료일보다 늦어요");
+        return;
+      }
+      enqueueOp({ action: "settings", patch: { period: { start, end } } });
+      closeSettings();
+      showToast(`${formatShortDate(start)} ~ ${formatShortDate(end)} 기간으로 적용했어요`);
+    });
+  }
+
+  if (btnResetPeriod) {
+    btnResetPeriod.addEventListener("click", () => {
+      enqueueOp({ action: "settings", patch: { period: null } });
+      fillPeriodInputs();
+      closeSettings();
+      showToast("기본 기간(20일~19일)으로 돌렸어요");
+    });
+  }
+
+  btnExportCsv.addEventListener("click", () => {
+    const entries = loadEntries();
+    if (!entries.length) {
+      showToast("내보낼 내역이 없어요");
+      return;
+    }
+    const ok = triggerDownload(`가계부_${todayStr()}.csv`, buildCsv(entries), "text/csv;charset=utf-8");
+    showToast(ok ? "CSV로 내보냈어요" : "다운로드가 안 돼요. '내역 코드 복사'를 이용해 주세요");
+  });
+
+  btnExportJson.addEventListener("click", () => {
+    const entries = loadEntries();
+    if (!entries.length) {
+      showToast("내보낼 내역이 없어요");
+      return;
+    }
+    const ok = triggerDownload(`가계부_백업_${todayStr()}.json`, buildBackupJson(entries), "application/json;charset=utf-8");
+    showToast(ok ? "JSON으로 내보냈어요" : "다운로드가 안 돼요. '내역 코드 복사'를 이용해 주세요");
+  });
+
+  btnImportClip.addEventListener("click", importFromClipboard);
+  btnEmptyClip.addEventListener("click", importFromClipboard);
+  btnImportCode.addEventListener("click", () => openCodeSheet("import"));
+  btnEmptyCode.addEventListener("click", () => openCodeSheet("import"));
+  btnCopyCode.addEventListener("click", copyBackupCode);
+  btnDoImport.addEventListener("click", () => handleImportText(codeInput.value));
+  btnCloseCode.addEventListener("click", closeCodeSheet);
+  codeBackdrop.addEventListener("click", e => {
+    if (e.target === codeBackdrop) closeCodeSheet();
+  });
+
+  btnServerRefresh.addEventListener("click", () => {
+    fetchFromServer({ toast: true });
+  });
+
+  keyForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const key = keyInput.value.trim();
+    if (!key) {
+      keyError.textContent = "접속 키를 입력해 주세요.";
+      try { keyInput.focus(); } catch (e2) {}
+      return;
+    }
+    accessKey = key;
+    openKeyGate({ loading: true });
+    try {
+      const data = await apiRequest("GET");
+      try { localStorage.setItem(KEY_STORAGE, key); } catch (e2) {}
+      serverState = normalizeClientState(data);
+      loadPending();
+      for (const op of pendingOps) applyOpToState(op);
+      writeCache();
+      setStatus(pendingOps.length ? "offline" : "saved");
+      updateServerNote();
+      closeKeyGate();
+      render();
+      if (pendingOps.length) flushPending();
+      showToast("가계부를 열었어요");
+    } catch (err) {
+      if (err && err.code === "unauthorized") {
+        accessKey = "";
+        try { localStorage.removeItem(KEY_STORAGE); } catch (e2) {}
+        openKeyGate({ error: "접속 키가 맞지 않아요. 다시 확인해 주세요.", prefill: key });
+      } else {
+        openKeyGate({ error: "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.", prefill: key });
+      }
+    }
+  });
+
+  window.addEventListener("online", () => {
+    if (accessKey && pendingOps.length) flushPending();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (!accessKey || flushing || pendingOps.length) return;
+    if (keyGate.classList.contains("open")) return;
+    fetchFromServer();
+  });
+
+  window.addEventListener("hashchange", () => {
+    const hk = readKeyFromHash();
+    if (hk) {
+      accessKey = hk;
+      try { localStorage.setItem(KEY_STORAGE, hk); } catch (e) {}
+      stripKeyHash();
+      fetchFromServer();
+      return;
+    }
+    if (accessKey && (window.location.hash || "").startsWith("#import=")) {
+      importFromHash();
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

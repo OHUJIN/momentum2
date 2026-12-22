@@ -1,0 +1,10 @@
+{
+  "name": "ohujin-gagebu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "가계부 — Netlify Functions + Netlify Blobs 서버 저장소",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}
