@@ -1,14 +1,15 @@
 // 가계부 서버 저장소 — Netlify Functions v2 + Netlify Blobs
 //
-// 환경변수:
-//   GAGEBU_KEY  : 접속 키(필수). 모든 요청은 헤더 x-gagebu-key 가 이 값과 같아야 한다.
+// 인증: 없음. 주소를 아는 사람은 누구나 읽고 쓸 수 있다. 무작위 사이트 이름(서브도메인)이
+//       사실상 접근 보호 역할을 한다. 환경변수(GAGEBU_KEY 등)는 필요하지 않다.
+// 출처 제한: 요청에 Origin 헤더가 있으면 요청 URL의 origin과 같을 때만 허용하고 다르면 403.
+//            (같은 출처 호출과 Origin 헤더가 없는 호출은 그대로 통과)
 //
 // API:
 //   GET  /api/gagebu  -> { entries, goals, period, updatedAt }
 //   POST /api/gagebu  { action: "upsert" | "delete" | "settings" | "replace" | "merge", ... }
 //                     -> 저장 후 최신 상태 { entries, goals, period, updatedAt } 반환
 
-import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
 const STORE_NAME = "gagebu-data";
@@ -17,37 +18,49 @@ const CATEGORIES = ["식비", "카페", "교통", "쇼핑", "구독", "고정비
 const MAX_ENTRIES = 5000;
 const MAX_IMPORT = 5000;
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, x-gagebu-key",
-  "Access-Control-Max-Age": "86400"
-};
+const ALLOWED_METHODS = "GET, POST, OPTIONS";
+const ALLOWED_HEADERS = "Content-Type";
+const CORS_MAX_AGE = "86400";
 
-function json(body, status = 200) {
+function requestOrigin(req) {
+  try {
+    return new URL(req.url).origin;
+  } catch (e) {
+    return "";
+  }
+}
+
+function isCrossOrigin(req) {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  return origin !== requestOrigin(req);
+}
+
+function corsHeaders(req) {
+  const headers = { "Vary": "Origin" };
+  const origin = req.headers.get("origin");
+  if (origin && origin === requestOrigin(req)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS;
+    headers["Access-Control-Allow-Headers"] = ALLOWED_HEADERS;
+    headers["Access-Control-Max-Age"] = CORS_MAX_AGE;
+  }
+  return headers;
+}
+
+function json(req, body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      ...CORS_HEADERS
+      ...corsHeaders(req)
     }
   });
 }
 
 function emptyState() {
   return { entries: [], goals: null, period: null, updatedAt: null };
-}
-
-function keysMatch(provided, expected) {
-  const a = Buffer.from(String(provided || ""), "utf8");
-  const b = Buffer.from(String(expected || ""), "utf8");
-  if (a.length !== b.length) return false;
-  try {
-    return timingSafeEqual(a, b);
-  } catch (e) {
-    return false;
-  }
 }
 
 function isIsoDate(s) {
@@ -129,44 +142,47 @@ async function readState(store) {
 
 export default async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+    if (isCrossOrigin(req)) {
+      return new Response(null, {
+        status: 403,
+        headers: { "Cache-Control": "no-store", "Vary": "Origin" }
+      });
+    }
+    return new Response(null, {
+      status: 204,
+      headers: { "Cache-Control": "no-store", ...corsHeaders(req) }
+    });
   }
 
-  const expectedKey = process.env.GAGEBU_KEY;
-  if (!expectedKey) {
-    return json({ error: "server_not_configured", message: "GAGEBU_KEY is not set" }, 500);
-  }
-
-  const providedKey = req.headers.get("x-gagebu-key") || "";
-  if (!keysMatch(providedKey, expectedKey)) {
-    return json({ error: "unauthorized", message: "접속 키가 올바르지 않습니다." }, 401);
+  if (isCrossOrigin(req)) {
+    return json(req, { error: "forbidden_origin", message: "허용되지 않은 출처에서의 요청입니다." }, 403);
   }
 
   let store;
   try {
     store = getStateStore();
   } catch (err) {
-    return json({ error: "store_unavailable", message: "저장소에 연결하지 못했습니다." }, 500);
+    return json(req, { error: "store_unavailable", message: "저장소에 연결하지 못했습니다." }, 500);
   }
 
   try {
     if (req.method === "GET") {
       const state = await readState(store);
-      return json(state, 200);
+      return json(req, state, 200);
     }
 
     if (req.method !== "POST") {
-      return json({ error: "method_not_allowed" }, 405);
+      return json(req, { error: "method_not_allowed" }, 405);
     }
 
     let body;
     try {
       body = await req.json();
     } catch (e) {
-      return json({ error: "invalid_json" }, 400);
+      return json(req, { error: "invalid_json" }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json({ error: "invalid_body" }, 400);
+      return json(req, { error: "invalid_body" }, 400);
     }
 
     const state = await readState(store);
@@ -174,62 +190,62 @@ export default async (req) => {
 
     if (action === "upsert") {
       const entry = cleanEntry(body.entry);
-      if (!entry) return json({ error: "invalid_entry" }, 400);
+      if (!entry) return json(req, { error: "invalid_entry" }, 400);
       const idx = state.entries.findIndex(e => e.id === entry.id);
       if (idx >= 0) state.entries[idx] = { ...state.entries[idx], ...entry };
       else state.entries.push(entry);
       if (state.entries.length > MAX_ENTRIES) {
-        return json({ error: "too_many_entries" }, 400);
+        return json(req, { error: "too_many_entries" }, 400);
       }
     } else if (action === "delete") {
       const id = typeof body.id === "string" ? body.id.trim() : "";
-      if (!id) return json({ error: "invalid_id" }, 400);
+      if (!id) return json(req, { error: "invalid_id" }, 400);
       state.entries = state.entries.filter(e => e.id !== id);
     } else if (action === "settings") {
       const patch = body.patch && typeof body.patch === "object" ? body.patch : body;
       if (Object.prototype.hasOwnProperty.call(patch, "goals")) {
         const goals = cleanGoals(patch.goals);
-        if (goals === undefined) return json({ error: "invalid_goals" }, 400);
+        if (goals === undefined) return json(req, { error: "invalid_goals" }, 400);
         state.goals = goals;
       }
       if (Object.prototype.hasOwnProperty.call(patch, "period")) {
         const period = cleanPeriod(patch.period);
-        if (period === undefined) return json({ error: "invalid_period" }, 400);
+        if (period === undefined) return json(req, { error: "invalid_period" }, 400);
         state.period = period;
       }
     } else if (action === "replace") {
       const entries = cleanEntries(body.entries);
-      if (!entries) return json({ error: "invalid_entries" }, 400);
+      if (!entries) return json(req, { error: "invalid_entries" }, 400);
       state.entries = entries;
       if (Object.prototype.hasOwnProperty.call(body, "goals")) {
         const goals = cleanGoals(body.goals);
-        if (goals === undefined) return json({ error: "invalid_goals" }, 400);
+        if (goals === undefined) return json(req, { error: "invalid_goals" }, 400);
         state.goals = goals;
       }
       if (Object.prototype.hasOwnProperty.call(body, "period")) {
         const period = cleanPeriod(body.period);
-        if (period === undefined) return json({ error: "invalid_period" }, 400);
+        if (period === undefined) return json(req, { error: "invalid_period" }, 400);
         state.period = period;
       }
     } else if (action === "merge") {
       const incoming = cleanEntries(body.entries);
-      if (!incoming) return json({ error: "invalid_entries" }, 400);
+      if (!incoming) return json(req, { error: "invalid_entries" }, 400);
       const map = new Map(state.entries.map(e => [e.id, e]));
       const overwrite = body.overwrite === true;
       for (const entry of incoming) {
         if (!map.has(entry.id) || overwrite) map.set(entry.id, entry);
       }
-      if (map.size > MAX_ENTRIES) return json({ error: "too_many_entries" }, 400);
+      if (map.size > MAX_ENTRIES) return json(req, { error: "too_many_entries" }, 400);
       state.entries = Array.from(map.values());
     } else {
-      return json({ error: "unknown_action" }, 400);
+      return json(req, { error: "unknown_action" }, 400);
     }
 
     state.updatedAt = new Date().toISOString();
     await store.setJSON(STATE_KEY, state);
-    return json(state, 200);
+    return json(req, state, 200);
   } catch (err) {
     console.error("gagebu function error", err);
-    return json({ error: "server_error", message: "서버에서 처리하지 못했습니다." }, 500);
+    return json(req, { error: "server_error", message: "서버에서 처리하지 못했습니다." }, 500);
   }
 };
