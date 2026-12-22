@@ -14,7 +14,7 @@ import { getStore } from "@netlify/blobs";
 
 const STORE_NAME = "gagebu-data";
 const STATE_KEY = "state";
-const CATEGORIES = ["식비", "카페", "교통", "쇼핑", "구독", "고정비", "기타"];
+const CATEGORIES = ["식비", "카페", "교통", "쇼핑", "구독", "고정비", "투자", "기타"];
 const MAX_ENTRIES = 5000;
 const MAX_IMPORT = 5000;
 
