@@ -1172,12 +1172,6 @@
         <input type="text" inputmode="numeric" class="field amount-field" id="inputAmount" placeholder="금액" autocomplete="off">
       </div>
       <div class="cat-picker" id="inputCats" role="group" aria-label="카테고리"></div>
-      <div class="quick-amounts">
-        <button type="button" class="chip-btn" data-add="1000">+1천</button>
-        <button type="button" class="chip-btn" data-add="5000">+5천</button>
-        <button type="button" class="chip-btn" data-add="10000">+1만</button>
-        <button type="button" class="chip-btn" data-add="50000">+5만</button>
-      </div>
       <button type="button" class="submit-btn" id="btnAdd">
         <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>기록하기</span>
@@ -1945,15 +1939,6 @@
 
   refreshInputCats();
   refreshEditCats();
-
-  document.querySelectorAll(".chip-btn[data-add]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const add = parseInt(btn.dataset.add, 10);
-      const cur = parseAmount(inputAmount.value);
-      inputAmount.value = (cur + add).toLocaleString("ko-KR");
-      inputAmount.focus();
-    });
-  });
 
   function addNewEntry() {
     const memo = inputMemo.value.trim();
