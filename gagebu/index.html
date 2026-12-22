@@ -814,6 +814,40 @@
   }
   .today-cta:active { transform: scale(.97); }
 
+  /* Per-category today allowance */
+  .today-cats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .today-cats[hidden] { display: none; }
+  .today-cat-chip {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3px;
+    min-width: 0;
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: var(--fill);
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .today-cat-name {
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .today-cat-amt {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .today-cat-chip.over { background: var(--red-bg); }
+  .today-cat-chip.over .today-cat-name,
+  .today-cat-chip.over .today-cat-amt { color: var(--red); }
+
   /* Slim balance bar */
   .balance-bar {
     display: flex;
@@ -1055,6 +1089,7 @@
         <span class="today-badge" id="todayBadge"></span>
       </div>
       <div id="todayBody"></div>
+      <div class="today-cats" id="todayCats" aria-label="카테고리별 오늘 쓸 돈"></div>
       <div class="balance-bar" aria-label="전체 잔액">
         <div class="balance-main">
           <span class="balance-label">전체 잔액</span>
@@ -1772,7 +1807,22 @@
     showToast("길게 눌러 복사하세요");
   });
 
-  function renderCategoryCard(scopeEntries, goals, monthByCat) {
+  function buildCatDaily(goals, monthByCat, daysLeft) {
+    const plan = new Map();
+    for (const cat of CATEGORIES) {
+      const goal = goals[cat] || 0;
+      if (goal <= 0) continue;
+      const spent = (monthByCat && monthByCat.get(cat)) || 0;
+      const left = goal - spent;
+      const daily = (left > 0 && daysLeft > 0)
+        ? Math.floor(left / daysLeft / 100) * 100
+        : 0;
+      plan.set(cat, { goal, spent, left, daily });
+    }
+    return plan;
+  }
+
+  function renderCategoryCard(scopeEntries, goals, monthByCat, catDaily) {
     if (!catRoot) return;
     goals = goals || {};
     const totals = new Map();
@@ -1786,9 +1836,13 @@
     if (catTotalLabel) {
       let goalTotal = 0;
       for (const cat of CATEGORIES) goalTotal += goals[cat] || 0;
-      catTotalLabel.textContent = goalTotal > 0
-        ? `목표 ${formatNumber(goalTotal)}원 · 쓴 돈 ${formatNumber(grand)}원`
-        : `쓴 돈 ${formatNumber(grand)}원`;
+      if (selectedDateFilter !== "ALL") {
+        catTotalLabel.textContent = `${formatShortDate(selectedDateFilter)} 기준 · 쓴 돈 ${formatNumber(grand)}원`;
+      } else {
+        catTotalLabel.textContent = goalTotal > 0
+          ? `목표 ${formatNumber(goalTotal)}원 · 쓴 돈 ${formatNumber(grand)}원`
+          : `쓴 돈 ${formatNumber(grand)}원`;
+      }
     }
     catRoot.innerHTML = "";
     const spentRows = Array.from(totals.entries())
@@ -1846,6 +1900,8 @@
       if (goal > 0) {
         const spentThisMonth = (monthByCat && monthByCat.get(cat)) || 0;
         const left = goal - spentThisMonth;
+        const plan = catDaily && catDaily.get(cat);
+        const daily = plan ? plan.daily : 0;
         const goalEl = document.createElement("span");
         goalEl.className = "cat-goal";
         if (left < 0) {
@@ -1854,7 +1910,7 @@
           over.textContent = `${formatNumber(-left)}원 초과`;
           goalEl.appendChild(over);
         } else {
-          goalEl.textContent = `남은 ${formatNumber(left)}원`;
+          goalEl.textContent = `오늘 ${formatNumber(daily)}원 · 남은 ${formatNumber(left)}원`;
         }
         btn.appendChild(goalEl);
       }
@@ -1946,6 +2002,8 @@
       }
       if (e.date === today) todaySpent += v;
     }
+    const remainingDays = remainingDaysInPeriod(period, today);
+    const catDaily = buildCatDaily(goals, monthByCat, remainingDays);
     renderTodayCard({
       goals,
       goalTotal,
@@ -1954,7 +2012,8 @@
       monthByCat,
       today,
       period,
-      remainingDays: remainingDaysInPeriod(period, today)
+      remainingDays,
+      catDaily
     });
     if (emptyImportCard) {
       emptyImportCard.hidden = !(entries.length === 0 && !initialHashImport);
@@ -1976,7 +2035,7 @@
       ? entries
       : entries.filter(e => e.cat === selectedCatFilter);
 
-    renderCategoryCard(dateScoped, goals, monthByCat);
+    renderCategoryCard(dateScoped, goals, monthByCat, catDaily);
     renderDailyCard(catScoped);
 
     filterStrip.innerHTML = "";
@@ -2102,6 +2161,37 @@
     return desc;
   }
 
+  function renderTodayCats(ctx) {
+    const el = document.getElementById("todayCats");
+    if (!el) return;
+    el.innerHTML = "";
+    const plan = ctx.catDaily;
+    if (!plan || !plan.size || ctx.remainingDays <= 0) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    for (const [cat, info] of plan) {
+      const over = info.left < 0;
+      const chip = document.createElement("div");
+      chip.className = "today-cat-chip" + (over ? " over" : "");
+      chip.dataset.cat = cat;
+      chip.setAttribute(
+        "aria-label",
+        over ? `${cat} 목표 초과` : `${cat} 오늘 쓸 돈 ${formatNumber(info.daily)}원`
+      );
+      const name = document.createElement("span");
+      name.className = "today-cat-name";
+      name.textContent = cat;
+      const amt = document.createElement("strong");
+      amt.className = "today-cat-amt";
+      amt.textContent = over ? "초과" : formatNumber(info.daily);
+      chip.appendChild(name);
+      chip.appendChild(amt);
+      el.appendChild(chip);
+    }
+  }
+
   function renderTodayCard(ctx) {
     if (!todayBody) return;
     const { goalTotal, monthSpent, todaySpent, remainingDays, period } = ctx;
@@ -2120,6 +2210,7 @@
     }
 
     todayBody.innerHTML = "";
+    renderTodayCats(ctx);
 
     const remaining = goalTotal - monthSpent;
     const daysText = remainingDays > 0 ? `${remainingDays}일 남음` : "";
