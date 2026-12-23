@@ -2253,15 +2253,21 @@
     const monthByCat = new Map();
     const todayByCat = new Map();
     for (const e of entries) {
-      if (e.amount >= 0) continue;
-      const v = Math.abs(e.amount);
+      const hasGoal = (goals[e.cat] || 0) > 0;
+      const v = -e.amount;
       if (e.date >= period.start && e.date <= period.end) {
-        monthSpent += v;
-        monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
+        if (e.amount < 0 || hasGoal) {
+          monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
+        }
+        if (e.amount < 0) monthSpent += v;
+        else if (hasGoal) monthSpent += v;
       }
       if (e.date === today) {
-        todaySpent += v;
-        todayByCat.set(e.cat, (todayByCat.get(e.cat) || 0) + v);
+        if (e.amount < 0 || hasGoal) {
+          todayByCat.set(e.cat, (todayByCat.get(e.cat) || 0) + v);
+        }
+        if (e.amount < 0) todaySpent += v;
+        else if (hasGoal) todaySpent += v;
       }
     }
     const remainingDays = remainingDaysInPeriod(period, today);
