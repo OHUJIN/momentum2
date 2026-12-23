@@ -2498,24 +2498,10 @@
     }
 
     if (remaining <= 0) {
-      const fig = document.createElement("div");
-      fig.className = "today-figure over";
-      fig.textContent = "목표를 다 썼어요";
-      todayBody.appendChild(fig);
-      todayBody.appendChild(buildTodayMeta(todaySpent, `초과 ${formatNumber(-remaining)}원`, daysText));
       return;
     }
 
-    const perDay = Math.floor(remaining / (remainingDays * 100)) * 100;
-    const fig = document.createElement("div");
-    fig.className = "today-figure";
-    fig.appendChild(document.createTextNode(formatNumber(perDay)));
-    const unit = document.createElement("span");
-    unit.className = "unit";
-    unit.textContent = "원";
-    fig.appendChild(unit);
-    todayBody.appendChild(fig);
-    todayBody.appendChild(buildTodayMeta(todaySpent, `잔액 ${formatNumber(remaining)}원`, daysText));
+    return;
   }
 
   function decodeImportPayload(raw) {
