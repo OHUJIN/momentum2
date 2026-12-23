@@ -1179,27 +1179,9 @@
     </section>
   </div>
 
-  <div class="grid-mid">
-    <section class="card" aria-label="카테고리별 지출">
-      <div class="card-head">
-        <h2 class="card-title">카테고리별 지출</h2>
-        <span class="card-sub" id="catTotalLabel">0원</span>
-      </div>
-      <div id="catRoot"></div>
-    </section>
-
-    <section class="card" aria-label="하루마다 쓴 돈">
-      <div class="card-head">
-        <h2 class="card-title">하루마다 쓴 돈</h2>
-        <span class="card-sub" id="dailyScopeLabel">쓴 돈 기준</span>
-      </div>
-      <div id="dailyRoot"></div>
-    </section>
-  </div>
-
   <section class="card" aria-label="지출 내역">
     <div class="list-head">
-      <h1 class="list-title">메모장 내역</h1>
+      <h1 class="list-title">내역</h1>
       <button type="button" class="copy-btn" id="btnCopy">텍스트로 보기</button>
     </div>
     <div class="empty-import" id="emptyImportCard" hidden>
@@ -1213,6 +1195,24 @@
     <div id="plainBox" style="display:none; background:var(--fill); border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px; line-height:1.55; white-space:pre-wrap; user-select:text; -webkit-user-select:text;"></div>
     <div id="listRoot"></div>
   </section>
+
+  <div class="grid-mid">
+    <section class="card" aria-label="하루마다 쓴 돈">
+      <div class="card-head">
+        <h2 class="card-title">하루마다 쓴 돈</h2>
+        <span class="card-sub" id="dailyScopeLabel">쓴 돈 기준</span>
+      </div>
+      <div id="dailyRoot"></div>
+    </section>
+
+    <section class="card" aria-label="카테고리별 지출">
+      <div class="card-head">
+        <h2 class="card-title">카테고리별 지출</h2>
+        <span class="card-sub" id="catTotalLabel">0원</span>
+      </div>
+      <div id="catRoot"></div>
+    </section>
+  </div>
 </div>
 
 <div class="sheet-backdrop" id="editBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTitle">
