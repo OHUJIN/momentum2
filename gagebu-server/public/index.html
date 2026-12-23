@@ -2056,17 +2056,20 @@
     showToast("길게 눌러 복사하세요");
   });
 
-  function buildCatDaily(goals, monthByCat, daysLeft) {
+  function buildCatDaily(goals, monthByCat, todayByCat, daysLeft) {
     const plan = new Map();
     for (const cat of CATEGORIES) {
       const goal = goals[cat] || 0;
       if (goal <= 0) continue;
       const spent = (monthByCat && monthByCat.get(cat)) || 0;
+      const todaySpentCat = (todayByCat && todayByCat.get(cat)) || 0;
       const left = goal - spent;
-      const daily = (left > 0 && daysLeft > 0)
-        ? Math.floor(left / daysLeft / 100) * 100
+      const beforeTodayLeft = goal - (spent - todaySpentCat);
+      const dailyBudget = (beforeTodayLeft > 0 && daysLeft > 0)
+        ? Math.floor(beforeTodayLeft / daysLeft / 100) * 100
         : 0;
-      plan.set(cat, { goal, spent, left, daily });
+      const daily = dailyBudget - todaySpentCat;
+      plan.set(cat, { goal, spent, todaySpentCat, left, dailyBudget, daily });
     }
     return plan;
   }
@@ -2158,6 +2161,12 @@
           over.className = "over";
           over.textContent = `${formatNumber(-left)}원 초과`;
           goalEl.appendChild(over);
+        } else if (daily < 0) {
+          const over = document.createElement("span");
+          over.className = "over";
+          over.textContent = `오늘 ${formatNumber(-daily)}원 초과`;
+          goalEl.appendChild(over);
+          goalEl.appendChild(document.createTextNode(` · 남은 ${formatNumber(left)}원`));
         } else {
           goalEl.textContent = `오늘 ${formatNumber(daily)}원 · 남은 ${formatNumber(left)}원`;
         }
@@ -2242,6 +2251,7 @@
     let monthSpent = 0;
     let todaySpent = 0;
     const monthByCat = new Map();
+    const todayByCat = new Map();
     for (const e of entries) {
       if (e.amount >= 0) continue;
       const v = Math.abs(e.amount);
@@ -2249,10 +2259,13 @@
         monthSpent += v;
         monthByCat.set(e.cat, (monthByCat.get(e.cat) || 0) + v);
       }
-      if (e.date === today) todaySpent += v;
+      if (e.date === today) {
+        todaySpent += v;
+        todayByCat.set(e.cat, (todayByCat.get(e.cat) || 0) + v);
+      }
     }
     const remainingDays = remainingDaysInPeriod(period, today);
-    const catDaily = buildCatDaily(goals, monthByCat, remainingDays);
+    const catDaily = buildCatDaily(goals, monthByCat, todayByCat, remainingDays);
     renderTodayCard({
       goals,
       goalTotal,
@@ -2424,20 +2437,29 @@
     }
     el.hidden = false;
     for (const [cat, info] of plan) {
-      const over = info.left < 0;
+      const monthOver = info.left < 0;
+      const todayOver = !monthOver && info.daily < 0;
       const chip = document.createElement("div");
-      chip.className = "today-cat-chip" + (over ? " over" : "");
+      chip.className = "today-cat-chip" + ((monthOver || todayOver) ? " over" : "");
       chip.dataset.cat = cat;
       chip.setAttribute(
         "aria-label",
-        over ? `${cat} 목표 초과` : `${cat} 오늘 쓸 돈 ${formatNumber(info.daily)}원`
+        monthOver
+          ? `${cat} 목표 초과`
+          : todayOver
+            ? `${cat} 오늘 ${formatNumber(-info.daily)}원 초과`
+            : `${cat} 오늘 쓸 돈 ${formatNumber(info.daily)}원`
       );
       const name = document.createElement("span");
       name.className = "today-cat-name";
       name.textContent = cat;
       const amt = document.createElement("strong");
       amt.className = "today-cat-amt";
-      amt.textContent = over ? "초과" : formatNumber(info.daily);
+      amt.textContent = monthOver
+        ? "초과"
+        : todayOver
+          ? `-${formatNumber(-info.daily)}`
+          : formatNumber(info.daily);
       chip.appendChild(name);
       chip.appendChild(amt);
       el.appendChild(chip);
