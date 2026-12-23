@@ -814,10 +814,46 @@
   }
   .today-cta:active { transform: scale(.97); }
 
-  /* Per-category today allowance */
+  /* Per-category today allowance & swipeable remaining balance */
+  .today-slider {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 12px;
+  }
+  .today-slider::-webkit-scrollbar { display: none; }
+  .today-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .today-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .today-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: var(--line-strong, rgb(255 255 255 / .22));
+    cursor: pointer;
+    transition: width 160ms ease-out, background 160ms ease-out;
+  }
+  .today-dot.active {
+    width: 14px;
+    background: var(--green, #22c55e);
+  }
   .today-cats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
     gap: 5px;
     margin-top: 8px;
   }
@@ -1140,12 +1176,27 @@
 
   <div class="grid-top">
     <section class="card today-card" id="todayCard" aria-label="오늘 요약">
-      <div class="today-head">
-        <h2 class="today-label">오늘 쓸 돈</h2>
-        <span class="today-badge" id="todayBadge"></span>
+      <div class="today-slider" id="todaySlider" aria-label="오늘 쓸 돈 및 카테고리별 잔액">
+        <div class="today-slide" id="todaySlideDaily">
+          <div class="today-head">
+            <h2 class="today-label">오늘 쓸 돈</h2>
+            <span class="today-badge" id="todayBadge"></span>
+          </div>
+          <div id="todayBody"></div>
+          <div class="today-cats" id="todayCats" aria-label="카테고리별 오늘 쓸 돈"></div>
+        </div>
+        <div class="today-slide" id="todaySlideRemain">
+          <div class="today-head">
+            <h2 class="today-label">카테고리별 잔액</h2>
+            <span class="today-badge" id="todayRemainBadge"></span>
+          </div>
+          <div class="today-cats" id="todayRemainCats" aria-label="카테고리별 남은 잔액"></div>
+        </div>
       </div>
-      <div id="todayBody"></div>
-      <div class="today-cats" id="todayCats" aria-label="카테고리별 오늘 쓸 돈"></div>
+      <div class="today-dots" id="todayDots" aria-label="페이지 선택">
+        <button type="button" class="today-dot active" data-slide="0" aria-label="오늘 쓸 돈"></button>
+        <button type="button" class="today-dot" data-slide="1" aria-label="카테고리별 잔액"></button>
+      </div>
       <div class="balance-bar" aria-label="전체 잔액">
         <div class="balance-main">
           <span class="balance-label">전체 잔액</span>
@@ -2470,7 +2521,67 @@
       chip.appendChild(amt);
       el.appendChild(chip);
     }
+
+    const remainEl = document.getElementById("todayRemainCats");
+    const remainBadge = document.getElementById("todayRemainBadge");
+    if (remainBadge) {
+      remainBadge.textContent = formatPeriodLabel(ctx.period);
+      remainBadge.hidden = !ctx.period;
+    }
+    if (remainEl) {
+      remainEl.innerHTML = "";
+      if (!plan || !plan.size) {
+        remainEl.hidden = true;
+      } else {
+        remainEl.hidden = false;
+        for (const [cat, info] of plan) {
+          const over = info.left < 0;
+          const chip = document.createElement("div");
+          chip.className = "today-cat-chip" + (over ? " over" : "");
+          chip.dataset.cat = cat;
+          chip.setAttribute(
+            "aria-label",
+            over
+              ? `${cat} 잔액 ${formatNumber(-info.left)}원 초과`
+              : `${cat} 잔액 ${formatNumber(info.left)}원`
+          );
+          const name = document.createElement("span");
+          name.className = "today-cat-name";
+          name.textContent = cat;
+          const amt = document.createElement("strong");
+          amt.className = "today-cat-amt";
+          amt.textContent = over
+            ? `-${formatNumber(-info.left)}`
+            : formatNumber(info.left);
+          chip.appendChild(name);
+          chip.appendChild(amt);
+          remainEl.appendChild(chip);
+        }
+      }
+    }
   }
+
+  (function initTodaySlider() {
+    const slider = document.getElementById("todaySlider");
+    const dotsWrap = document.getElementById("todayDots");
+    if (!slider || !dotsWrap) return;
+    const dots = Array.from(dotsWrap.querySelectorAll(".today-dot"));
+    function setActive(idx) {
+      dots.forEach((d, i) => d.classList.toggle("active", i === idx));
+    }
+    slider.addEventListener("scroll", () => {
+      const w = slider.clientWidth || 1;
+      const idx = Math.round(slider.scrollLeft / w);
+      setActive(idx > 0 ? 1 : 0);
+    }, { passive: true });
+    dots.forEach((dot, idx) => {
+      dot.addEventListener("click", () => {
+        const w = slider.clientWidth || 0;
+        slider.scrollTo({ left: idx * w, behavior: "smooth" });
+        setActive(idx);
+      });
+    });
+  })();
 
   function renderTodayCard(ctx) {
     if (!todayBody) return;
