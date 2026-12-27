@@ -341,7 +341,7 @@
   var radarTag = '전체';
   var armedDel = null;
   var busy = false;
-  var hot = { tag: '전체', q: '', items: null, loading: false, err: '', fetched: 0 };
+  var hot = { tag: '전체', q: '', mid: false, items: null, loading: false, err: '', fetched: 0 };
 
   var STATUS = {
     'new': ['분석 전', ''],
@@ -599,6 +599,9 @@
         var on = !hot.q && hot.tag === t;
         return '<button class="chip" data-act="hot-tag" data-tag="' + esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t) + '</button>';
       }).join('') + '</div>' +
+      '<div class="chips">' +
+        '<button class="chip" data-act="hot-mid" aria-pressed="' + (hot.mid ? 'true' : 'false') + '">미드폼만 (1~10분)</button>' +
+      '</div>' +
       '<div class="composer" style="margin-top:0">' +
         '<input id="hotInput" autocomplete="off" placeholder="주제로 직접 찾기 (예: 자취 요리)" value="' + esc(hot.q) + '">' +
         '<div class="row">' +
@@ -615,7 +618,7 @@
     } else if (hot.err) {
       body = '<div class="card empty"><p>' + esc(hot.err) + '</p><button class="btn" data-act="hot-refresh">다시 불러오기</button></div>';
     } else if (hot.items && hot.items.length) {
-      body = '<p class="section-t">' + esc(hot.q ? ('검색 · ' + hot.q) : hot.tag) + ' · ' + hot.items.length + '개 · 조회수 오르는 순' +
+      body = '<p class="section-t">' + esc(hot.q ? ('검색 · ' + hot.q) : hot.tag) + (hot.mid ? ' · 미드폼만' : '') + ' · ' + hot.items.length + '개 · 조회수 오르는 순' +
           (hot.fetched ? ' · ' + hhmm(hot.fetched) + ' 기준' : '') + '</p>' +
         '<div class="stack">' + hot.items.map(hotCard).join('') + '</div>' +
         '<p class="hint">크리에이티브 커먼즈 라이선스가 붙은 영상만 검색해요. 출처(채널명)를 남기면 2차 가공해서 써도 돼요 — 올리기 전에 원본 설명란의 라이선스 표시를 한 번 확인해 주세요.</p>';
@@ -633,6 +636,7 @@
       var qs = 'api/trending?';
       if (hot.q) qs += 'q=' + encodeURIComponent(hot.q);
       else qs += 'tag=' + encodeURIComponent(hot.tag);
+      if (hot.mid) qs += '&mid=1';
       if (force) qs += '&refresh=1';
       var d = await api(qs);
       hot.items = d.items || [];
@@ -794,6 +798,7 @@
 
     if (act === 'nav') { edit = null; view = { name: t.dataset.view }; render(); if (view.name === 'hot' && hot.items == null && !hot.loading) loadHot(false); return; }
     if (act === 'hot-tag') { hot.tag = t.dataset.tag; hot.q = ''; hot.items = null; render(); loadHot(false); return; }
+    if (act === 'hot-mid') { hot.mid = !hot.mid; hot.items = null; render(); loadHot(false); return; }
     if (act === 'hot-search') { var qi = $('hotInput'); hot.q = (qi ? qi.value : '').trim(); hot.items = null; render(); loadHot(false); return; }
     if (act === 'hot-refresh') { hot.items = null; render(); loadHot(true); return; }
     if (act === 'hot-pick') { createFrom('https://www.youtube.com/watch?v=' + t.dataset.vid); return; }

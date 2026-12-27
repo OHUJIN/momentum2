@@ -323,7 +323,18 @@ async function hotSearch(q) {
   return items;
 }
 
-function hotRank(raw) {
+function lenSec(text) {
+  const parts = String(text || "").split(":").map((x) => parseInt(x, 10));
+  if (!parts.length) return 0;
+  let s = 0;
+  for (let i = 0; i < parts.length; i++) {
+    if (!Number.isFinite(parts[i])) return 0;
+    s = s * 60 + parts[i];
+  }
+  return s;
+}
+
+function hotRank(raw, midOnly) {
   const seen = {};
   const out = [];
   for (let i = 0; i < raw.length; i++) {
@@ -332,6 +343,11 @@ function hotRank(raw) {
     seen[it.vid] = true;
     if (String(it.age_text || "").indexOf("스트리밍") >= 0) continue;
     if (String(it.views_text || "").indexOf("시청자") >= 0) continue;
+    if (midOnly) {
+      if (it.short) continue;
+      const sec = lenSec(it.length);
+      if (sec < 60 || sec > 600) continue;
+    }
     const views = cnt(it.views_text);
     const age = ageHours(it.age_text);
     if (age === null || age > 24 * 35 || views < 200) continue;
@@ -358,6 +374,7 @@ async function apiTrending(store, url) {
   let tag = (url.searchParams.get("tag") || "전체").trim();
   const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
   const force = url.searchParams.get("refresh") === "1";
+  const mid = url.searchParams.get("mid") === "1";
   // 캐시 키는 한글을 피한다(Blob 키 안전).
   let key, label, queries;
   if (q) {
@@ -375,7 +392,7 @@ async function apiTrending(store, url) {
     key = conf.q ? "t_" + confIdx : "t_all";
     queries = conf.q ? [conf.q] : HOT_TAGS.filter((x) => x.q).map((x) => x.q);
   }
-  const cacheKey = "trend_" + key;
+  const cacheKey = "trend_" + key + (mid ? "_m" : "");
   let cached = null;
   try {
     const c = await store.get(cacheKey, { type: "json" });
@@ -383,7 +400,7 @@ async function apiTrending(store, url) {
   } catch (e) {}
   const now = Date.now() / 1000;
   if (cached && !force && now - (cached.fetched || 0) < HOT_TTL) {
-    return json(null, { ok: true, tag, q, label, fetched: cached.fetched, cached: true, items: cached.items });
+    return json(null, { ok: true, tag, q, label, mid, fetched: cached.fetched, cached: true, items: cached.items });
   }
   let raw = [];
   try {
@@ -395,12 +412,12 @@ async function apiTrending(store, url) {
         if (results[i].status === "fulfilled" && Array.isArray(results[i].value)) raw = raw.concat(results[i].value);
       }
     }
-    let items = hotRank(raw);
+    let items = hotRank(raw, mid);
     if (!items.length && cached) items = cached.items;
-    await store.setJSON(cacheKey, { fetched: now, items });
-    return json(null, { ok: true, tag, q, label, fetched: now, cached: false, items });
+    if (!(mid && !items.length)) await store.setJSON(cacheKey, { fetched: now, items });
+    return json(null, { ok: true, tag, q, label, mid, fetched: now, cached: false, items });
   } catch (e) {
-    if (cached) return json(null, { ok: true, tag, q, label, fetched: cached.fetched, cached: true, items: cached.items });
+    if (cached) return json(null, { ok: true, tag, q, label, mid, fetched: cached.fetched, cached: true, items: cached.items });
     return json(null, { ok: false, error: "지금 유튜브에서 목록을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요." }, 502);
   }
 }
