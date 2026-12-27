@@ -57,16 +57,18 @@ const PLANS = [
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 const HOT_TAGS = [
-  { tag: "전체", q: "" },
-  { tag: "골프", q: "골프" },
-  { tag: "테니스", q: "테니스" },
-  { tag: "인형", q: "인형" },
-  { tag: "패션", q: "남자 패션" },
-  { tag: "부업", q: "쇼츠 부업" },
+  { tag: "전체", qs: [] },
+  { tag: "예능", qs: ["유튜브 예능", "예능 하이라이트", "웃긴 예능"] },
+  { tag: "골프", qs: ["골프", "골프 스윙"] },
+  { tag: "테니스", qs: ["테니스", "테니스 레슨"] },
+  { tag: "인형", qs: ["인형", "봉제인형"] },
+  { tag: "패션", qs: ["남자 패션", "남자 코디"] },
+  { tag: "부업", qs: ["쇼츠 부업", "부업"] },
 ];
-// 유튜브 검색 필터: 크리에이티브 커먼즈 라이선스 + 이번 달
-const HOT_SP = "EgQIBDAB";
-const HOT_TTL = 900;
+// 유튜브 검색 필터: 기본은 '이번 달'(EgQIBBAB)만, 2차 가공 허용(크리에이티브 커먼즈)은 cc=1일 때만 더한다.
+const HOT_SP_MONTH = "EgQIBBAB";
+const HOT_SP_CC = "EgQIBDAB";
+const HOT_TTL = 900; // 15분
 
 // ---------- 공용 ----------
 
@@ -317,8 +319,8 @@ function findToken(data) {
   return null;
 }
 
-async function ytInitial(q) {
-  const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&sp=" + HOT_SP + "&hl=ko&gl=KR";
+async function ytInitial(q, sp) {
+  const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&sp=" + (sp || HOT_SP_MONTH) + "&hl=ko&gl=KR";
   const r = await fetch(url, {
     headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9" },
     signal: AbortSignal.timeout(3000),
@@ -401,7 +403,7 @@ async function hotRank(store, raw, midOnly) {
     }
     const views = cnt(it.views_text);
     const age = ageHours(it.age_text);
-    if (age === null || age > 24 * 35 || views < 200) continue;
+    if (age === null || age > 24 * 35 || views < 100) continue;
     out.push({
       vid: it.vid,
       title: it.title,
@@ -452,10 +454,11 @@ async function apiTrending(store, url) {
   const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
   const force = url.searchParams.get("refresh") === "1";
   const mid = url.searchParams.get("mid") === "1";
+  const cc = url.searchParams.get("cc") === "1";
   const more = url.searchParams.get("more") === "1";
-  let limit = parseInt(url.searchParams.get("limit") || "15", 10);
-  if (!Number.isFinite(limit) || limit < 1) limit = 15;
-  if (limit > 60) limit = 60;
+  let limit = parseInt(url.searchParams.get("limit") || "30", 10);
+  if (!Number.isFinite(limit) || limit < 1) limit = 30;
+  if (limit > 150) limit = 150;
 
   // 캐시 키는 한글을 피한다(Blob 키 안전).
   let key, label, queries;
@@ -471,10 +474,10 @@ async function apiTrending(store, url) {
     const conf = HOT_TAGS[confIdx];
     tag = conf.tag;
     label = tag;
-    key = conf.q ? "t_" + confIdx : "t_all";
-    queries = conf.q ? [conf.q] : HOT_TAGS.filter((x) => x.q).map((x) => x.q);
+    key = conf.qs.length ? "t_" + confIdx : "t_all";
+    queries = conf.qs.length ? conf.qs.slice() : HOT_TAGS.filter((x) => x.qs.length).map((x) => x.qs[0]);
   }
-  const poolKey = "pool_" + key + (mid ? "_m" : "");
+  const poolKey = "pool_" + key + (cc ? "_cc" : "_mo") + (mid ? "_m" : "");
   const now = Date.now() / 1000;
   let pool = null;
   try {
@@ -487,7 +490,7 @@ async function apiTrending(store, url) {
 
   if (!pool || force || (!fresh && !more)) {
     try {
-      const results = await Promise.allSettled(queries.map((qq) => ytInitial(qq)));
+      const results = await Promise.allSettled(queries.map((qq) => ytInitial(qq, cc ? HOT_SP_CC : HOT_SP_MONTH)));
       const raw = [];
       const tokens = [];
       let ykey = "";
@@ -506,7 +509,7 @@ async function apiTrending(store, url) {
         }
       }
       if (!okCount) throw new Error("all searches failed");
-      pool = { fetched: now, raw: raw.slice(0, 400), tokens, key: ykey, ver: yver };
+      pool = { fetched: now, raw: raw.slice(0, 600), tokens, key: ykey, ver: yver };
       fetched = now;
       await store.setJSON(poolKey, pool);
     } catch (e) {
@@ -535,7 +538,7 @@ async function apiTrending(store, url) {
         }
       }
       if (added) {
-        pool.raw = pool.raw.slice(0, 400);
+        pool.raw = pool.raw.slice(0, 600);
         try {
           await store.setJSON(poolKey, pool);
         } catch (e) {}
@@ -571,6 +574,7 @@ async function apiTrending(store, url) {
       q,
       label,
       mid,
+      cc,
       fetched,
       cached: !more && !force,
       items,
