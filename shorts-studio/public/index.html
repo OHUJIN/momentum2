@@ -314,6 +314,11 @@
     transition: opacity 160ms ease-out, transform 160ms ease-out; z-index: 40; max-width: 88vw; text-align: center;
   }
   .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .sheet { position: fixed; inset: 0; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .sheetbox { background: var(--card); color: var(--text); border-radius: 18px; padding: 16px; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sheet); }
+  .sheetbox h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .sheetbox textarea { width: 100%; min-height: 76px; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; background: var(--fill); color: var(--text); border: 1px solid transparent; font-family: inherit; resize: none; }
 </style>
 </head>
 <body>
@@ -365,6 +370,33 @@
     toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
   function proj(id) { return (DATA.projects || []).find(function (p) { return p.id === id; }); }
+  function askText(isKw, p) {
+    var t = (p && p.title) ? ' 「' + p.title + '」' : '';
+    var link = (p && p.video_id) ? ' https://www.youtube.com/watch?v=' + p.video_id : '';
+    return (isKw ? '숏츠공방에서 이 키워드로 쇼츠 기획안 만들어줘.' : '숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.') + t + link;
+  }
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
+      }
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  function askSheet(msg) {
+    var old = $('askSheet'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'askSheet';
+    d.className = 'sheet';
+    d.innerHTML = '<div class="sheetbox">' +
+      '<h3>채팅에 붙여넣어 주세요</h3>' +
+      '<p class="hint" style="margin:0">아래 문구를 복사해 뒀어요. 픽클 채팅에 붙여넣어 보내면 제가 영상을 보고 결과를 여기에 채워 드려요.</p>' +
+      '<textarea id="askText" rows="3" readonly>' + esc(msg) + '</textarea>' +
+      '<div class="row"><button class="btn key" data-act="ask-copy">다시 복사</button><button class="btn ghost" data-act="ask-close">닫기</button></div>' +
+    '</div>';
+    document.body.appendChild(d);
+    copyText(msg).then(function (ok) { if (ok) toast('요청 문구를 복사했어요'); });
+  }
   function fmtDate(ts) {
     var d = new Date(ts * 1000);
     return (d.getMonth() + 1) + '.' + d.getDate();
@@ -446,10 +478,9 @@
         '<p class="lead" style="margin:0">' + (isKw
           ? '버튼을 누르면 저에게 요청이 가고, 후킹 제목·대본·댓글 문구가 담긴 기획안 후보가 여기에 떠요.'
           : '버튼을 누르면 저에게 요청이 가고, 명장면 후보와 제목·자막·댓글 문구가 여기에 떠요. 보통 몇 분 안에 와요.') + '</p>' +
-        '<a class="btn key" data-act="' + (isKw ? 'ask-keyword' : 'ask-analyze') + '" data-pid="' + p.id + '" href="prompt:' +
-          (isKw ? '숏츠공방에서 이 키워드로 쇼츠 기획안 만들어줘.' : '숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.') + '">' +
-          (wait ? '다시 요청하기' : (isKw ? 'AI 기획안 요청' : 'AI 분석 요청')) + '</a>' +
-        '<p class="hint" style="margin:0">누르면 채팅으로 요청이 가요. 결과가 오면 이 화면에 자동으로 뜹니다.</p>' +
+        '<button class="btn key" data-act="' + (isKw ? 'ask-keyword' : 'ask-analyze') + '" data-pid="' + p.id + '" data-msg="' + esc(askText(isKw, p)) + '">' +
+          (wait ? '다시 요청하기' : (isKw ? 'AI 기획안 요청' : 'AI 분석 요청')) + '</button>' +
+        '<p class="hint" style="margin:0">누르면 채팅에 보낼 문구가 복사돼요. 픽클 채팅에 붙여넣어 보내면 결과가 이 화면에 자동으로 떠요.</p>' +
       '</section>';
     } else {
       body = '<p class="section-t">쇼츠 후보 ' + shorts.length + '개 · 하나를 골라 다듬어요</p>' +
@@ -464,7 +495,7 @@
           ? '<section class="card stack"><h2>영상 제작 요청을 받았어요</h2><p class="lead" style="margin:0">채팅에서 안내해 드릴게요. 원본 영상 파일을 같이 보내 주시면 세로 영상으로 잘라 드려요.</p></section>'
           : '') +
         '<div class="row">' +
-          '<a class="btn" data-act="ask-analyze" data-pid="' + p.id + '" href="prompt:숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.">다시 분석</a>' +
+          '<button class="btn" data-act="ask-analyze" data-pid="' + p.id + '" data-msg="' + esc(askText(false, p)) + '">다시 분석</button>' +
         '</div>' +
         '<p class="hint">영상 후보가 별로면 다시 분석을 눌러 주세요. 기존 후보는 새 결과로 바뀝니다.</p>';
     }
@@ -524,7 +555,7 @@
         '</section>' +
         '<div class="stack" id="editActions">' +
           '<button class="btn key" data-act="save-edit">저장</button>' +
-          '<a class="btn" data-act="ask-render" data-pid="' + pid + '" data-sid="' + sid + '" href="prompt:숏츠공방에서 고른 쇼츠로 영상 만들어줘.">이 쇼츠로 영상 제작 요청</a>' +
+          '<button class="btn" data-act="ask-render" data-pid="' + pid + '" data-sid="' + sid + '" data-msg="' + esc('숏츠공방에서 고른 쇼츠로 영상 만들어줘. 「' + (edit.hook || s.hook || '') + '」') + '">이 쇼츠로 영상 제작 요청</button>' +
           '<div class="row">' +
             '<a class="btn small" id="srtBtn" download="captions.srt" href="#">자막 SRT 저장</a>' +
             '<button class="btn small" data-act="show-pkg">패키지 텍스트 보기</button>' +
@@ -594,13 +625,13 @@
   function hotHTML() {
     var tags = DATA.hot_tags || ['전체', '예능', '골프', '테니스', '인형', '패션', '부업'];
     var head = '<section><h1>🔥 지금 뜨는 영상</h1>' +
-      '<p class="lead">유튜브에서 이번 달에 올라온 인기 영상을 조회수가 빨리 오르는 순서로 보여 드려요. 2차 가공이 허용된 영상만 보고 싶으면 《2차 가공 허용만》을 켜세요.</p></section>' +
+      '<p class="lead">유튜브에서 이번 달에 올라온 인기 영상을 조회수가 빨리 오르는 순서로 보여 드려요. 《미드폼만》을 켜면 Shorts를 뺀 가로 영상만, 《2차 가공 허용만》을 켜면 2차 가공이 허용된 영상만 보여 줘요.</p></section>' +
       '<div class="chips">' + tags.map(function (t) {
         var on = !hot.q && hot.tag === t;
         return '<button class="chip" data-act="hot-tag" data-tag="' + esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t) + '</button>';
       }).join('') + '</div>' +
       '<div class="chips">' +
-        '<button class="chip" data-act="hot-mid" aria-pressed="' + (hot.mid ? 'true' : 'false') + '">미드폼만 (1~10분)</button>' +
+        '<button class="chip" data-act="hot-mid" aria-pressed="' + (hot.mid ? 'true' : 'false') + '">미드폼만 (가로 영상)</button>' +
         '<button class="chip" data-act="hot-cc" aria-pressed="' + (hot.cc ? 'true' : 'false') + '">2차 가공 허용만 (CC)</button>' +
       '</div>' +
       '<div class="composer" style="margin-top:0">' +
@@ -698,7 +729,7 @@
           '<h2>' + esc(pl.name) + '</h2>' +
           '<div class="price">' + esc(pl.price) + '<small>' + esc(pl.unit || '') + '</small></div>' +
           '<ul>' + (pl.rows || []).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
-          (now ? '' : '<a class="btn small" href="prompt:숏츠공방에서 ' + esc(pl.name) + ' 플랜으로 바꿔줘.">이 플랜으로 바꾸기</a>') +
+          (now ? '' : '<button class="btn small" data-act="plan-ask" data-msg="' + esc('숏츠공방에서 ' + pl.name + ' 플랜으로 바꿔줘.') + '">이 플랜으로 바꾸기</button>') +
         '</section>';
       }).join('') + '</div>' +
       '<p class="hint">플랜 변경과 결제는 채팅으로 확인한 뒤 진행돼요. 카드 등록 없이 바로 바뀌지는 않아요.</p>';
@@ -825,14 +856,23 @@
     if (act === 'radar-tag') { radarTag = t.dataset.tag; render(); return; }
     if (act === 'kw-create') { createFrom(t.dataset.kw); return; }
 
+    if (act === 'ask-copy') {
+      var ta = $('askText');
+      copyText(ta ? ta.value : '').then(function (ok) { toast(ok ? '복사했어요' : '문구를 길게 눌러 복사해 주세요'); });
+      return;
+    }
+    if (act === 'ask-close') { var sh = $('askSheet'); if (sh) sh.remove(); return; }
+    if (act === 'plan-ask') { askSheet(t.dataset.msg || ''); return; }
+
     if (act === 'ask-analyze' || act === 'ask-keyword') {
       var pid = t.dataset.pid;
       try {
         await fetch('api/projects/' + pid + '/status', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'waiting' }) });
         var p = proj(pid); if (p) p.status = 'waiting';
       } catch (err) {}
-      setTimeout(function () { render(); }, 400);
-      return; // let the prompt: link open the request sheet
+      askSheet(t.dataset.msg || '숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.');
+      render();
+      return;
     }
 
     if (act === 'tpl') {
@@ -866,7 +906,9 @@
       try {
         await fetch('api/projects/' + rpid + '/shorts/' + rsid + '/render', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{}' });
       } catch (err) {}
-      return; // prompt: link fires
+      askSheet(t.dataset.msg || '숏츠공방에서 고른 쇼츠로 영상 만들어줘.');
+      refresh(true);
+      return;
     }
 
     if (act === 'show-pkg') {

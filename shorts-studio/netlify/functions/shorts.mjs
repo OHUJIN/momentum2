@@ -397,9 +397,8 @@ async function hotRank(store, raw, midOnly) {
     if (String(it.age_text || "").indexOf("스트리밍") >= 0) continue;
     if (String(it.views_text || "").indexOf("시청자") >= 0) continue;
     if (midOnly) {
+      // 미드폼 = 가로 영상. Shorts를 빼고, 가로/세로는 oar2.jpg로 판정한다.
       if (it.short) continue;
-      const sec = lenSec(it.length);
-      if (sec < 60 || sec > 600) continue;
     }
     const views = cnt(it.views_text);
     const age = ageHours(it.age_text);
