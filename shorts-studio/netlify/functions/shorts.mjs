@@ -152,12 +152,12 @@ function normalizeState(raw) {
   return st;
 }
 
-async function readState(store) {
+export async function readState(store) {
   const raw = await store.get(STATE_KEY, { type: "json" });
   return normalizeState(raw);
 }
 
-async function writeState(store, state) {
+export async function writeState(store, state) {
   state.updatedAt = new Date().toISOString();
   await store.setJSON(STATE_KEY, state);
 }
@@ -178,7 +178,7 @@ function loadBody(state) {
   };
 }
 
-function cleanShort(item, pos) {
+export function cleanShort(item, pos) {
   function s(key, n) {
     let v = item && item[key] !== undefined && item[key] !== null ? item[key] : "";
     if (Array.isArray(v)) v = v.join("\n");
@@ -208,6 +208,149 @@ function cleanShort(item, pos) {
     updated: Date.now() / 1000,
     want_render: null,
   };
+}
+
+// ---------- AI 분석 (Gemini API) ----------
+
+function envGet(name) {
+  try {
+    if (typeof Netlify !== "undefined" && Netlify.env && typeof Netlify.env.get === "function") {
+      const v = Netlify.env.get(name);
+      if (v) return v;
+    }
+  } catch (e) {}
+  try {
+    if (typeof process !== "undefined" && process.env && process.env[name]) return process.env[name];
+  } catch (e) {}
+  return "";
+}
+
+export function geminiKey() {
+  return envGet("GEMINI_API_KEY");
+}
+
+function geminiModel() {
+  return envGet("GEMINI_MODEL") || "gemini-2.5-flash";
+}
+
+const SHORTS_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    shorts: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          hook: { type: "STRING" },
+          start: { type: "STRING" },
+          end: { type: "STRING" },
+          reason: { type: "STRING" },
+          score: { type: "INTEGER" },
+          captions: { type: "ARRAY", items: { type: "STRING" } },
+          comment: { type: "STRING" },
+          hashtags: { type: "STRING" },
+          channel: { type: "STRING" },
+        },
+        required: ["hook", "start", "end", "reason", "score", "captions", "comment", "hashtags", "channel"],
+        propertyOrdering: ["hook", "start", "end", "reason", "score", "captions", "comment", "hashtags", "channel"],
+      },
+    },
+  },
+  required: ["shorts"],
+};
+
+function analysisPrompt(p) {
+  if (p.kind === "url") {
+    return [
+      "너는 유튜브 쇼츠 편집자다. 아래 유튜브 영상을 보고, 9:16 세로 쇼츠로 다시 만들었을 때 사람들이 머물러 볼 만한 구간 4개를 골라라.",
+      "영상 제목: " + (p.title || ""),
+      "",
+      "규칙:",
+      "- 구간은 영상 안에서 실제로 이어지는 20~60초 길이. start와 end는 영상의 시각을 MM:SS 또는 HH:MM:SS 형식으로 적어라.",
+      "- hook: 첫 1.5초에 화면에 띄울 후킹 제목. 25자 이내, 궁금하게.",
+      "- reason: 왜 이 구간이 뜨는지 1~2문장.",
+      "- score: 터질 가능성 0~100 정수. 가장 좋은 것부터 score 내림차순으로 4개.",
+      "- captions: 영상에서 들리는 말을 5~8줄로 끊어 적어라. 한 줄은 5~14자, 말하듯이.",
+      "- comment: 댓글을 부르는 질문 한 줄.",
+      "- hashtags: #태그 3~5개를 공백으로 구분해 한 문자열로.",
+      "- channel: 영상의 채널 이름(모르면 빈 문자열).",
+      "- 영상이 한국어가 아니어도 결과는 전부 한국어로 써라.",
+      "- 결과는 {\"shorts\": [...]} JSON 하나만.",
+    ].join("\n");
+  }
+  return [
+    "너는 유튜브 쇼츠 기획자다. 아래 키워드로 쇼츠를 만들 때 쓸 기획안 4개를 만들어라.",
+    "키워드: " + (p.title || ""),
+    "",
+    "규칙:",
+    "- start, end는 빈 문자열로 둬라.",
+    "- hook: 첫 1.5초에 띄울 후킹 제목. 25자 이내.",
+    "- reason: 이 후보의 기획 의도와 구성을 1~3문장.",
+    "- score: 기대 가능성 0~100 정수, 좋은 것부터 내림차순 4개.",
+    "- captions: 쇼츠에서 말할 대본 5~8줄. 한 줄 5~14자, 말하듯이.",
+    "- comment: 댓글을 부르는 질문 한 줄.",
+    "- hashtags: #태그 3~5개를 공백으로 구분한 한 문자열.",
+    "- channel: 채널명 (모르면 빈 문자열).",
+    "- 결과는 {\"shorts\": [...]} JSON 하나만.",
+  ].join("\n");
+}
+
+function parseGeminiJson(text) {
+  let t = String(text || "").trim();
+  t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  let obj;
+  try {
+    obj = JSON.parse(t);
+  } catch (e) {
+    const a = t.indexOf("{"), b = t.lastIndexOf("}");
+    if (a >= 0 && b > a) obj = JSON.parse(t.slice(a, b + 1));
+    else throw new Error("AI 응답을 읽지 못했어요.");
+  }
+  const arr = Array.isArray(obj) ? obj : (obj && obj.shorts);
+  if (!Array.isArray(arr) || !arr.length) throw new Error("AI가 후보를 만들지 못했어요.");
+  return arr.slice(0, 6);
+}
+
+export async function geminiAnalyze(p) {
+  const key = geminiKey();
+  if (!key) throw new Error("AI 분석 키가 아직 설정되지 않았어요.");
+  const parts = [{ text: analysisPrompt(p) }];
+  if (p.kind === "url" && p.video_id) {
+    parts.push({ file_data: { file_uri: "https://www.youtube.com/watch?v=" + p.video_id } });
+  }
+  const api = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(geminiModel()) + ":generateContent?key=" + encodeURIComponent(key);
+  const r = await fetch(api, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: { temperature: 0.6, responseMimeType: "application/json", responseSchema: SHORTS_SCHEMA },
+    }),
+    signal: AbortSignal.timeout(240000),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) {
+    const msg = (j && j.error && j.error.message) || ("AI " + r.status);
+    throw new Error("AI 요청 실패: " + String(msg).slice(0, 140));
+  }
+  const cand = j && j.candidates && j.candidates[0];
+  const txt = cand && cand.content && cand.content.parts ? cand.content.parts.map((x) => x.text || "").join("") : "";
+  return parseGeminiJson(txt);
+}
+
+export function applyAnalysis(state, p, rawShorts) {
+  p.shorts = [];
+  for (let i = 0; i < rawShorts.length; i++) {
+    p.shorts.push(cleanShort(rawShorts[i] && typeof rawShorts[i] === "object" ? rawShorts[i] : {}, i));
+  }
+  if (!p.credits_used) {
+    state.account.credits = Math.max(0, state.account.credits - 1);
+    state.account.used = state.account.used + 1;
+    p.credits_used = 1;
+  }
+  p.status = "ready";
+  p.note = "";
+  p.updated = Date.now() / 1000;
 }
 
 // ---------- 뜨는 영상 ----------
@@ -700,6 +843,42 @@ export default async (req) => {
       state.projects.unshift(project);
       await writeState(store, state);
       return json(req, { ok: true, project }, 200);
+    }
+
+    const m0 = path.match(/^\/api\/projects\/([A-Za-z0-9]+)\/analyze$/);
+    if (m0) {
+      const p = state.projects.find((x) => x.id === m0[1]);
+      if (!p) return json(req, { ok: false, error: "프로젝트를 찾을 수 없어요." }, 404);
+      if (!geminiKey()) return json(req, { ok: false, error: "AI 분석 키가 아직 설정되지 않았어요." }, 503);
+      p.status = "waiting";
+      p.note = "";
+      await writeState(store, state);
+      let started = false;
+      try {
+        const origin = new URL(req.url).origin;
+        const rb = await fetch(origin + "/.netlify/functions/analyze-background", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pid: p.id }),
+          signal: AbortSignal.timeout(8000),
+        });
+        started = rb.status === 202;
+      } catch (e) {}
+      if (!started) {
+        // 백그라운드 함수가 없을 때: 이 요청 안에서 바로 분석한다(최대 60초).
+        try {
+          const raw = await geminiAnalyze(p);
+          applyAnalysis(state, p, raw);
+          await writeState(store, state);
+          return json(req, { ok: true, pending: false }, 200);
+        } catch (err) {
+          p.status = "new";
+          p.note = String((err && err.message) || err).slice(0, 200);
+          await writeState(store, state);
+          return json(req, { ok: false, error: p.note }, 500);
+        }
+      }
+      return json(req, { ok: true, pending: true }, 200);
     }
 
     const m1 = path.match(/^\/api\/projects\/([A-Za-z0-9]+)\/shorts$/);

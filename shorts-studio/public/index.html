@@ -478,9 +478,9 @@
         '<p class="lead" style="margin:0">' + (isKw
           ? '버튼을 누르면 저에게 요청이 가고, 후킹 제목·대본·댓글 문구가 담긴 기획안 후보가 여기에 떠요.'
           : '버튼을 누르면 저에게 요청이 가고, 명장면 후보와 제목·자막·댓글 문구가 여기에 떠요. 보통 몇 분 안에 와요.') + '</p>' +
-        '<button class="btn key" data-act="' + (isKw ? 'ask-keyword' : 'ask-analyze') + '" data-pid="' + p.id + '" data-msg="' + esc(askText(isKw, p)) + '">' +
+        '<button class="btn key" data-act="' + (isKw ? 'ask-keyword' : 'ask-analyze') + '" data-pid="' + p.id + '">' +
           (wait ? '다시 요청하기' : (isKw ? 'AI 기획안 요청' : 'AI 분석 요청')) + '</button>' +
-        '<p class="hint" style="margin:0">누르면 채팅에 보낼 문구가 복사돼요. 픽클 채팅에 붙여넣어 보내면 결과가 이 화면에 자동으로 떠요.</p>' +
+        '<p class="hint" style="margin:0">' + (p.note ? esc(p.note) + '<br>' : '') + (isKw ? '누르면 AI가 이 키워드로 쇼츠 기획안을 만들어요.' : '누르면 AI가 영상을 보고 쇼츠 후보를 만들어요.') + ' 30초~1분쯤 걸려요.</p>' +
       '</section>';
     } else {
       body = '<p class="section-t">쇼츠 후보 ' + shorts.length + '개 · 하나를 골라 다듬어요</p>' +
@@ -495,7 +495,7 @@
           ? '<section class="card stack"><h2>영상 제작 요청을 받았어요</h2><p class="lead" style="margin:0">채팅에서 안내해 드릴게요. 원본 영상 파일을 같이 보내 주시면 세로 영상으로 잘라 드려요.</p></section>'
           : '') +
         '<div class="row">' +
-          '<button class="btn" data-act="ask-analyze" data-pid="' + p.id + '" data-msg="' + esc(askText(false, p)) + '">다시 분석</button>' +
+          '<button class="btn" data-act="ask-analyze" data-pid="' + p.id + '">다시 분석</button>' +
         '</div>' +
         '<p class="hint">영상 후보가 별로면 다시 분석을 눌러 주세요. 기존 후보는 새 결과로 바뀝니다.</p>';
     }
@@ -695,6 +695,26 @@
     if (view.name === 'hot') render();
   }
 
+  var pollTimer = null;
+  function startPoll(pid) {
+    if (pollTimer) clearInterval(pollTimer);
+    var n = 0;
+    pollTimer = setInterval(async function () {
+      n++;
+      try {
+        var d = await api('api/load');
+        DATA = d;
+        var p = proj(pid);
+        if (view.name === 'project' && view.id === pid) render();
+        if (!p || p.status !== 'waiting' || n >= 90) {
+          clearInterval(pollTimer); pollTimer = null;
+          if (p && p.status === 'ready') toast('후보가 도착했어요');
+          else if (p && p.note) toast(p.note);
+        }
+      } catch (e) {}
+    }, 4000);
+  }
+
   function mineHTML() {
     var ps = DATA.projects || [];
     if (!ps.length) {
@@ -867,11 +887,12 @@
     if (act === 'ask-analyze' || act === 'ask-keyword') {
       var pid = t.dataset.pid;
       try {
-        await fetch('api/projects/' + pid + '/status', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'waiting' }) });
-        var p = proj(pid); if (p) p.status = 'waiting';
-      } catch (err) {}
-      askSheet(t.dataset.msg || '숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.');
-      render();
+        var r = await api('api/projects/' + pid + '/analyze', { method: 'POST', body: '{}' });
+        var p = proj(pid); if (p) { p.status = 'waiting'; p.note = ''; }
+        render();
+        if (r && r.pending === false) { await refresh(false); }
+        else startPoll(pid);
+      } catch (err) { toast(err.message || '분석을 시작하지 못했어요'); }
       return;
     }
 
