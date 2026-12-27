@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숏츠공방</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --amber: #B45309;
+    --amber-bg: rgb(180 83 9 / .10);
+    --green: #157F47;
+    --green-bg: rgb(21 127 71 / .10);
+    --red: #C92A2A;
+    --red-bg: rgb(201 42 42 / .10);
+    --sheet: 0 8px 28px rgb(0 0 0 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --amber: #FBBF24;
+      --amber-bg: rgb(251 191 36 / .14);
+      --green: #4ADE80;
+      --green-bg: rgb(74 222 128 / .14);
+      --red: #FF6B6B;
+      --red-bg: rgb(255 107 107 / .14);
+      --sheet: 0 8px 28px rgb(0 0 0 / .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button { cursor: pointer; }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 0 8px;
+  }
+  .brand {
+    border: 0;
+    background: none;
+    padding: 6px 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--fill);
+    border-radius: 999px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+  main { display: flex; flex-direction: column; gap: 16px; }
+  h1 {
+    font-size: 30px;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    margin: 8px 0 0;
+    text-wrap: balance;
+  }
+  h2 { font-size: 18px; line-height: 1.3; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  .lead { font-size: 15px; line-height: 1.55; color: var(--quiet); margin: 10px 0 0; }
+  .quiet { color: var(--quiet); }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+  }
+  .fill { background: var(--fill); border-radius: 12px; }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+    width: 100%;
+    text-align: center;
+  }
+  .btn:active, .chip:active, .rowbtn:active, .tab:active { transform: scale(.97); }
+  .btn.key { background: var(--key); color: var(--on-key); }
+  .btn.small { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+  .btn.ghost { background: transparent; color: var(--quiet); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .hint { font-size: 12px; color: var(--quiet); line-height: 1.5; margin: 8px 0 0; }
+  .section-t { font-size: 13px; font-weight: 700; color: var(--quiet); margin: 6px 0 -4px; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+
+  /* composer */
+  .composer { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+  .composer input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--card);
+    font-size: 16px;
+    outline: none;
+  }
+  .composer input:focus, .field input:focus, .field textarea:focus { box-shadow: 0 0 0 2px var(--key) inset; }
+  .composer input::placeholder, .field input::placeholder, .field textarea::placeholder { color: var(--faint); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .step { background: var(--card); border-radius: 20px; padding: 14px; }
+  .step b { display: block; font-size: 13px; margin-bottom: 4px; }
+  .step span { font-size: 12px; color: var(--quiet); line-height: 1.45; display: block; }
+  .step i {
+    font-style: normal; font-size: 12px; font-weight: 700; color: var(--quiet);
+    display: block; margin-bottom: 8px;
+  }
+
+  .back {
+    align-self: flex-start;
+    border: 0;
+    background: none;
+    padding: 6px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .videocard { display: flex; gap: 14px; align-items: center; padding: 14px; }
+  .thumb {
+    width: 112px; height: 63px; flex: none; border-radius: 12px; overflow: hidden;
+    background: var(--fill);
+  }
+  .thumb img, .phone-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .videocard h2 { font-size: 16px; }
+  .videocard .quiet { font-size: 13px; margin: 4px 0 0; }
+  .videocard > div:last-child { min-width: 0; }
+
+  .statusdot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 5px 10px; background: var(--fill); color: var(--quiet); }
+  .statusdot.ready, .statusdot.done { background: var(--green-bg); color: var(--green); }
+  .statusdot.waiting, .statusdot.rendering { background: var(--amber-bg); color: var(--amber); }
+
+  .shortrow {
+    display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: left;
+    background: var(--card); border-radius: 20px; padding: 16px; min-height: 72px;
+    transition: transform 120ms ease-out;
+  }
+  .shortrow .rank {
+    width: 30px; height: 30px; flex: none; border-radius: 999px; background: var(--fill);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: var(--quiet);
+  }
+  .shortrow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .shortrow strong { font-size: 15px; line-height: 1.35; letter-spacing: -0.01em; }
+  .shortrow .meta { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+  .shortrow .score { font-size: 15px; font-weight: 800; color: var(--quiet); }
+
+  /* editor */
+  .editor { display: flex; flex-direction: column; gap: 16px; }
+  .previewwrap { display: flex; justify-content: center; }
+  .phone {
+    position: relative; width: min(74vw, 292px); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden;
+    background: #101114; color: #fff; box-shadow: var(--sheet);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 18px 16px 16px;
+  }
+  .phone .phone-bg { position: absolute; inset: 0; filter: blur(2px) brightness(.62); transform: scale(1.08); }
+  .phone .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .55), rgb(0 0 0 / .15) 40%, rgb(0 0 0 / .78)); }
+  .phone > * { position: relative; z-index: 1; }
+  .phone-hook {
+    font-size: 21px; font-weight: 900; line-height: 1.25; letter-spacing: -0.02em; text-align: center;
+    text-shadow: 0 2px 10px rgb(0 0 0 / .6);
+  }
+  .phone-mid { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .phone-caps { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; }
+  .phone-caps .line { font-size: 16px; font-weight: 800; line-height: 1.3; text-shadow: 0 2px 8px rgb(0 0 0 / .7); }
+  .phone-foot { text-align: center; font-size: 11px; color: rgb(255 255 255 / .72); }
+
+  .ccard {
+    width: 86%; background: #FFFFFF; color: #111214; border-radius: 14px; padding: 10px 12px;
+    display: flex; gap: 8px; align-items: flex-start; text-align: left;
+  }
+  .ccard .av { width: 26px; height: 26px; border-radius: 999px; background: #D9DCE3; flex: none; }
+  .ccard .who { font-size: 10px; color: #6B7078; font-weight: 700; }
+  .ccard .msg { font-size: 12.5px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+  .ccard .heart { font-size: 10px; color: #6B7078; margin-left: auto; white-space: nowrap; }
+
+  .phone.tpl-bold .line { background: #FFE14D; color: #111214; padding: 1px 6px; border-radius: 4px; text-shadow: none; }
+  .phone.tpl-clean .phone-hook { color: #111214; background: #fff; border-radius: 10px; padding: 8px 10px; text-shadow: none; font-size: 18px; }
+  .phone.tpl-clean .line { color: #111214; background: #fff; border-radius: 8px; padding: 2px 7px; text-shadow: none; font-size: 14px; }
+  .phone.tpl-clean .phone-foot { color: rgb(0 0 0 / .65); }
+  .phone.tpl-clean .shade { background: linear-gradient(180deg, rgb(0 0 0 / .35), rgb(0 0 0 / .2)); }
+  .phone.tpl-comment .phone-caps .line { font-size: 12px; font-weight: 700; opacity: .92; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 0; background: var(--fill); color: var(--text); border-radius: 999px;
+    padding: 10px 14px; font-size: 13px; font-weight: 700; min-height: 44px;
+    transition: transform 120ms ease-out;
+  }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field span { font-size: 12px; font-weight: 700; color: var(--quiet); }
+  .field input, .field textarea {
+    width: 100%; border: 0; border-radius: 12px; background: var(--fill); padding: 12px 14px;
+    font-size: 15px; line-height: 1.5; outline: none; resize: vertical;
+  }
+  .field input { height: 46px; }
+  .field textarea { min-height: 112px; }
+
+  .kwrow { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+  .kwrow .top { display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 12px; font-weight: 700; color: var(--quiet); background: var(--fill); border-radius: 999px; padding: 4px 10px; }
+  .kwrow h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+  .kwrow p { margin: 0; font-size: 13px; color: var(--quiet); line-height: 1.45; }
+
+  .guiderow { display: flex; gap: 12px; padding: 14px 16px; align-items: flex-start; }
+  .guiderow .no { width: 24px; height: 24px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 2px; }
+  .guiderow b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .guiderow span { font-size: 13px; color: var(--quiet); line-height: 1.45; display: block; }
+
+  .hotcard { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .hotrow { display: flex; gap: 12px; align-items: flex-start; }
+  .hotrow .thumb { width: 104px; height: 59px; }
+  .hotrow .thumb.vert { width: 60px; height: 106px; }
+  .hotrow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .hotrow strong { font-size: 15px; line-height: 1.35; letter-spacing: -0.01em; }
+  .hotrow .meta { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+  .hotrank { font-size: 12px; font-weight: 800; color: var(--green); }
+  .skel .bar { display: block; height: 12px; border-radius: 6px; background: var(--fill); margin-top: 8px; }
+  .skel .w70 { width: 70%; }
+  .skel .w40 { width: 40%; }
+  .projrow { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+  .projrow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .projrow b { font-size: 15px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .projrow .meta { font-size: 12px; color: var(--quiet); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .delbtn { border: 0; background: transparent; color: var(--quiet); font-size: 12px; font-weight: 700; min-height: 44px; padding: 8px 10px; border-radius: 12px; white-space: nowrap; }
+  .delbtn.armed { background: var(--red-bg); color: var(--red); }
+
+  .plan { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .plan.now { box-shadow: 0 0 0 2px var(--key) inset; }
+  .plan .price { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .plan .price small { font-size: 13px; font-weight: 600; color: var(--quiet); margin-left: 4px; }
+  .plan ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .plan li { font-size: 13px; color: var(--quiet); line-height: 1.45; display: flex; gap: 6px; }
+  .plan li::before { content: "✓"; color: var(--text); font-weight: 700; }
+  .nowtag { font-size: 12px; font-weight: 700; color: var(--green); background: var(--green-bg); border-radius: 999px; padding: 4px 10px; align-self: flex-start; }
+
+  .center { text-align: center; align-items: center; }
+  .empty { padding: 28px 18px; text-align: center; }
+  .empty p { margin: 0 0 14px; font-size: 14px; color: var(--quiet); line-height: 1.5; }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--card);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 760px) {
+    .tabbar { left: 50%; right: auto; width: 720px; transform: translateX(-50%); border-radius: 20px 20px 0 0; }
+  }
+  .tab {
+    border: 0; background: none; min-height: 48px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    color: var(--quiet); transition: transform 120ms ease-out;
+  }
+  .tab[aria-current="page"] { color: var(--text); font-weight: 800; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(8px);
+    background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700;
+    padding: 10px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms ease-out; z-index: 40; max-width: 88vw; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <button class="brand" data-act="nav" data-view="home">🎬 숏츠공방</button>
+    <span class="pill" id="creditPill"></span>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="숏츠공방 메뉴">
+  <button class="tab" data-tab="hot">핫영상</button>
+  <button class="tab" data-tab="home">만들기</button>
+  <button class="tab" data-tab="radar">레이더</button>
+  <button class="tab" data-tab="mine">내 쇼츠</button>
+  <button class="tab" data-tab="plans">요금제</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  var DATA = window.initialData || { ok: true, account: { plan: '무료 체험', credits: 3, used: 0 }, projects: [], keywords: [], guide: [], plans: [] };
+  var view = { name: 'home' };
+  var edit = null;       // { pid, sid, hook, captions, comment, hashtags, channel, template }
+  var radarTag = '전체';
+  var armedDel = null;
+  var busy = false;
+  var hot = { tag: '전체', q: '', items: null, loading: false, err: '', fetched: 0 };
+
+  var STATUS = {
+    'new': ['분석 전', ''],
+    'waiting': ['AI 분석 중', 'waiting'],
+    'ready': ['후보 완성', 'ready'],
+    'rendering': ['영상 만드는 중', 'rendering'],
+    'done': ['완성', 'done']
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+  function proj(id) { return (DATA.projects || []).find(function (p) { return p.id === id; }); }
+  function fmtDate(ts) {
+    var d = new Date(ts * 1000);
+    return (d.getMonth() + 1) + '.' + d.getDate();
+  }
+  function statusChip(p) {
+    var s = STATUS[p.status] || STATUS['new'];
+    return '<span class="statusdot ' + s[1] + '">' + s[0] + '</span>';
+  }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    var r = await fetch(path, opts);
+    var j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || j.ok === false) throw new Error(j.error || '문제가 생겼어요');
+    return j;
+  }
+  async function refresh(keepView) {
+    try {
+      var d = await api('api/load');
+      DATA = d;
+      if (keepView && view.name === 'edit') { renderChrome(); return; }
+      if (view.name === 'project' && !proj(view.id)) view = { name: 'mine' };
+      render();
+    } catch (e) { /* keep what we have */ }
+  }
+
+  /* ---------- views ---------- */
+
+  function homeHTML() {
+    var recent = (DATA.projects || []).slice(0, 3);
+    return '' +
+      '<section class="hero">' +
+        '<h1>링크 하나면,<br>쇼츠 한 편.</h1>' +
+        '<p class="lead">유튜브 링크를 붙여 넣으면 AI가 명장면을 고르고 후킹 제목·자막·댓글까지 준비해요.</p>' +
+        '<div class="composer">' +
+          '<input id="composerInput" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="유튜브 링크 또는 키워드">' +
+          '<button class="btn key" data-act="create">쇼츠 만들기</button>' +
+        '</div>' +
+        '<p class="hint">유튜브 영상 링크만 돼요 · 키워드를 넣으면 기획안으로 만들어 드려요</p>' +
+      '</section>' +
+      '<button class="btn" data-act="nav" data-view="hot">🔥 지금 뜨는 2차 가공 가능 영상 보기</button>' +
+      '<section class="steps">' +
+        '<div class="step"><i>1</i><b>링크 붙이기</b><span>유튜브 주소나 키워드</span></div>' +
+        '<div class="step"><i>2</i><b>AI 분석</b><span>하이라이트·제목·자막</span></div>' +
+        '<div class="step"><i>3</i><b>다듬고 저장</b><span>고쳐서 영상·자막 파일로</span></div>' +
+      '</section>' +
+      (recent.length ? '<p class="section-t">최근 작업</p><div class="stack">' + recent.map(projRowMini).join('') + '</div>' : '');
+  }
+  function projRowMini(p) {
+    return '<button class="shortrow" data-act="open-project" data-pid="' + p.id + '">' +
+      '<span class="grow"><strong>' + esc(p.title) + '</strong>' +
+      '<span class="meta">' + (p.kind === 'url' ? '유튜브 영상' : '키워드 기획') + ' · ' + (p.shorts ? p.shorts.length : 0) + '개 후보 · ' + fmtDate(p.created) + '</span></span>' +
+      statusChip(p) + '</button>';
+  }
+
+  function projectHTML(id) {
+    var p = proj(id);
+    if (!p) return '<div class="empty card"><p>없는 프로젝트예요.</p></div>';
+    var head = '<button class="back" data-act="nav" data-view="mine">← 내 쇼츠</button>';
+    var card = p.kind === 'url'
+      ? '<article class="card videocard">' +
+          '<div class="thumb">' + (p.video_id ? '<img src="api/thumb?vid=' + esc(p.video_id) + '" alt="">' : '') + '</div>' +
+          '<div><h2>' + esc(p.title) + '</h2><p class="quiet">' + esc(p.channel || '유튜브') + '</p></div>' +
+        '</article>'
+      : '<article class="card" style="display:flex;flex-direction:column;gap:6px">' +
+          '<span class="tag" style="align-self:flex-start">키워드 기획</span>' +
+          '<h2>' + esc(p.title) + '</h2>' +
+        '</article>';
+
+    var shorts = p.shorts || [];
+    var body = '';
+    if (!shorts.length) {
+      var isKw = p.kind === 'keyword';
+      var wait = p.status === 'waiting';
+      body = '<section class="card stack">' +
+        '<h2>' + (wait ? 'AI가 분석하고 있어요' : (isKw ? '이 키워드로 기획안을 받아 볼까요?' : '아직 AI 분석 전이에요')) + '</h2>' +
+        '<p class="lead" style="margin:0">' + (isKw
+          ? '버튼을 누르면 저에게 요청이 가고, 후킹 제목·대본·댓글 문구가 담긴 기획안 후보가 여기에 떠요.'
+          : '버튼을 누르면 저에게 요청이 가고, 명장면 후보와 제목·자막·댓글 문구가 여기에 떠요. 보통 몇 분 안에 와요.') + '</p>' +
+        '<a class="btn key" data-act="' + (isKw ? 'ask-keyword' : 'ask-analyze') + '" data-pid="' + p.id + '" href="prompt:' +
+          (isKw ? '숏츠공방에서 이 키워드로 쇼츠 기획안 만들어줘.' : '숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.') + '">' +
+          (wait ? '다시 요청하기' : (isKw ? 'AI 기획안 요청' : 'AI 분석 요청')) + '</a>' +
+        '<p class="hint" style="margin:0">누르면 채팅으로 요청이 가요. 결과가 오면 이 화면에 자동으로 뜹니다.</p>' +
+      '</section>';
+    } else {
+      body = '<p class="section-t">쇼츠 후보 ' + shorts.length + '개 · 하나를 골라 다듬어요</p>' +
+        '<div class="stack">' + shorts.map(function (s, i) {
+          return '<button class="shortrow" data-act="open-short" data-pid="' + p.id + '" data-sid="' + s.id + '">' +
+            '<span class="rank">' + (i + 1) + '</span>' +
+            '<span class="grow"><strong>' + esc(s.hook) + '</strong>' +
+            '<span class="meta">' + (s.start ? esc(s.start) + '~' + esc(s.end) + ' · ' : '') + esc(s.reason) + '</span></span>' +
+            '<span class="score">' + (s.score || '') + '</span></button>';
+        }).join('') + '</div>' +
+        (p.status === 'rendering'
+          ? '<section class="card stack"><h2>영상 제작 요청을 받았어요</h2><p class="lead" style="margin:0">채팅에서 안내해 드릴게요. 원본 영상 파일을 같이 보내 주시면 세로 영상으로 잘라 드려요.</p></section>'
+          : '') +
+        '<div class="row">' +
+          '<a class="btn" data-act="ask-analyze" data-pid="' + p.id + '" href="prompt:숏츠공방에서 분석 요청한 영상으로 쇼츠 만들어줘.">다시 분석</a>' +
+        '</div>' +
+        '<p class="hint">영상 후보가 별로면 다시 분석을 눌러 주세요. 기존 후보는 새 결과로 바뀝니다.</p>';
+    }
+    return head + card + body;
+  }
+
+  function templateChip(t, label) {
+    return '<button class="chip" data-act="tpl" data-tpl="' + t + '" aria-pressed="' + (edit.template === t ? 'true' : 'false') + '">' + label + '</button>';
+  }
+
+  function previewHTML(p) {
+    if (!edit) return '';
+    var lines = edit.captions.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 12);
+    var isComment = edit.template === 'comment';
+    var caps = lines.map(function (l) { return '<span class="line">' + esc(l) + '</span>'; }).join('');
+    return '<div class="phone tpl-' + edit.template + '">' +
+      (p.video_id ? '<img class="phone-bg" src="api/thumb?vid=' + esc(p.video_id) + '" alt="">' : '') +
+      '<div class="shade"></div>' +
+      '<div class="phone-hook">' + esc(edit.hook || '후킹 제목') + '</div>' +
+      '<div class="phone-mid">' +
+        (isComment ? '<div class="ccard"><span class="av"></span><span><span class="who">@' + esc((edit.channel || 'viewer').replace(/^@/, '')) + '_팬</span><span class="msg" style="display:block">' + esc(edit.comment || '댓글 문구를 적어 주세요') + '</span></span><span class="heart">♡ 답글</span></div>' : '') +
+        '<div class="phone-caps">' + caps + '</div>' +
+      '</div>' +
+      '<div class="phone-foot">' + esc(edit.channel || '') + '</div>' +
+    '</div>';
+  }
+
+  function editHTML(pid, sid) {
+    var p = proj(pid);
+    if (!p) return '<div class="empty card"><p>없는 프로젝트예요.</p></div>';
+    var s = (p.shorts || []).find(function (x) { return x.id === sid; });
+    if (!s) return '<div class="empty card"><p>없는 쇼츠예요.</p></div>';
+    if (!edit || edit.sid !== sid) {
+      edit = {
+        pid: pid, sid: sid,
+        hook: s.hook || '',
+        captions: (s.captions || []).join('\n'),
+        comment: s.comment || '',
+        hashtags: s.hashtags || '',
+        channel: s.channel || p.channel || '',
+        template: s.template || 'black'
+      };
+    }
+    return '<button class="back" data-act="open-project" data-pid="' + pid + '">← 후보 목록</button>' +
+      '<div class="editor">' +
+        '<div class="previewwrap" id="phoneWrap">' + previewHTML(p) + '</div>' +
+        '<p class="section-t">템플릿</p>' +
+        '<div class="chips" id="tplChips">' +
+          templateChip('black', '블랙 자막') + templateChip('bold', '형광 강조') + templateChip('comment', '댓글 캡처') + templateChip('clean', '깔끔 화이트') +
+        '</div>' +
+        '<section class="card stack">' +
+          '<label class="field"><span>후킹 제목</span><input data-edit="hook" value="' + esc(edit.hook) + '" placeholder="첫 1.5초에 보여 줄 한 문장"></label>' +
+          '<label class="field"><span>자막 (한 줄에 한 문장)</span><textarea data-edit="captions" placeholder="한 줄에 한 문장씩">' + esc(edit.captions) + '</textarea></label>' +
+          '<label class="field"><span>댓글 캡처 문구</span><input data-edit="comment" value="' + esc(edit.comment) + '" placeholder="댓글창처럼 보여 줄 한 줄"></label>' +
+          '<label class="field"><span>해시태그</span><input data-edit="hashtags" value="' + esc(edit.hashtags) + '" placeholder="#골프 #스윙"></label>' +
+          '<label class="field"><span>채널명</span><input data-edit="channel" value="' + esc(edit.channel) + '" placeholder="@채널"></label>' +
+        '</section>' +
+        '<div class="stack" id="editActions">' +
+          '<button class="btn key" data-act="save-edit">저장</button>' +
+          '<a class="btn" data-act="ask-render" data-pid="' + pid + '" data-sid="' + sid + '" href="prompt:숏츠공방에서 고른 쇼츠로 영상 만들어줘.">이 쇼츠로 영상 제작 요청</a>' +
+          '<div class="row">' +
+            '<a class="btn small" id="srtBtn" download="captions.srt" href="#">자막 SRT 저장</a>' +
+            '<button class="btn small" data-act="show-pkg">패키지 텍스트 보기</button>' +
+          '</div>' +
+        '</div>' +
+        '<p class="hint">' + (s.start ? '원본 구간 ' + esc(s.start) + '~' + esc(s.end) + ' · ' : '') + '점수 ' + (s.score || '-') + ' · ' + esc(s.reason || '') + '</p>' +
+        '<p class="hint">유튜브에서 영상 파일까지 자동으로 내려받는 건 지금 막혀 있어요. 원본 영상 파일을 채팅으로 같이 보내 주시면 고른 구간을 세로 영상으로 잘라 드려요.</p>' +
+      '</div>';
+  }
+
+  function radarHTML() {
+    var tags = ['전체'];
+    (DATA.keywords || []).forEach(function (k) { if (tags.indexOf(k.tag) < 0) tags.push(k.tag); });
+    var list = (DATA.keywords || []).filter(function (k) { return radarTag === '전체' || k.tag === radarTag; });
+    var ranked = [];
+    (DATA.projects || []).forEach(function (p) {
+      (p.shorts || []).forEach(function (s) { ranked.push({ hook: s.hook, score: s.score || 0, pid: p.id }); });
+    });
+    ranked.sort(function (a, b) { return b.score - a.score; });
+    ranked = ranked.slice(0, 3);
+
+    return '<section><h1>기획 키워드</h1>' +
+        '<p class="lead">오우진님 채널 주제에 맞춰 골라 둔 키워드예요. 누르면 바로 기획안을 요청할 수 있어요.</p></section>' +
+      '<div class="chips">' + tags.map(function (t) {
+        return '<button class="chip" data-act="radar-tag" data-tag="' + esc(t) + '" aria-pressed="' + (radarTag === t ? 'true' : 'false') + '">' + esc(t) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="stack">' + list.map(function (k) {
+        return '<article class="card kwrow"><div class="top"><span class="tag">' + esc(k.tag) + '</span></div>' +
+          '<h3>' + esc(k.kw) + '</h3><p>' + esc(k.why) + '</p>' +
+          '<button class="btn small" data-act="kw-create" data-kw="' + esc(k.kw) + '">이 키워드로 기획안</button></article>';
+      }).join('') + '</div>' +
+      '<p class="section-t">숏폼 전략 가이드</p>' +
+      '<div class="stack">' + (DATA.guide || []).map(function (g) {
+        return '<div class="card guiderow"><span class="no">' + g.no + '</span><div><b>' + esc(g.t) + '</b><span>' + esc(g.d) + '</span></div></div>';
+      }).join('') + '</div>' +
+      '<p class="section-t">내 쇼츠 랭킹</p>' +
+      (ranked.length
+        ? '<div class="stack">' + ranked.map(function (r, i) {
+            return '<button class="shortrow" data-act="open-project" data-pid="' + r.pid + '"><span class="rank">' + (i + 1) + '</span>' +
+              '<span class="grow"><strong>' + esc(r.hook) + '</strong></span><span class="score">' + r.score + '</span></button>';
+          }).join('') + '</div>'
+        : '<div class="card empty"><p>쇼츠를 만들면 점수 순으로 여기 모아 드려요.</p></div>');
+  }
+
+  function hhmm(ts) {
+    var d = new Date(ts * 1000);
+    var h = String(d.getHours()); if (h.length < 2) h = '0' + h;
+    var m = String(d.getMinutes()); if (m.length < 2) m = '0' + m;
+    return h + ':' + m;
+  }
+
+  function hotCard(it) {
+    var meta = [it.views_text, it.age_text, it.short ? 'Shorts' : (it.length || '')].filter(Boolean).join(' · ');
+    return '<article class="card hotcard">' +
+      '<div class="hotrow">' +
+        '<div class="thumb' + (it.short ? ' vert' : '') + '"><img src="api/thumb?vid=' + esc(it.vid) + '" alt="" loading="lazy"></div>' +
+        '<div class="grow">' +
+          '<span class="hotrank">' + it.rank + '위 · 시간당 ' + Math.round(it.vel).toLocaleString('ko-KR') + '회</span>' +
+          '<strong>' + esc(it.title) + '</strong>' +
+          '<span class="meta">' + (it.channel ? esc(it.channel) + ' · ' : '') + esc(meta) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<button class="btn small key" data-act="hot-pick" data-vid="' + esc(it.vid) + '">이 영상으로 쇼츠 만들기</button>' +
+    '</article>';
+  }
+
+  function hotHTML() {
+    var tags = DATA.hot_tags || ['전체', '골프', '테니스', '인형', '패션', '부업'];
+    var head = '<section><h1>🔥 지금 뜨는 영상</h1>' +
+      '<p class="lead">유튜브에서 2차 가공이 허용된(크리에이티브 커먼즈) 영상만 골라, 최근 한 달 안에서 조회수가 빨리 오르는 순서로 보여 드려요.</p></section>' +
+      '<div class="chips">' + tags.map(function (t) {
+        var on = !hot.q && hot.tag === t;
+        return '<button class="chip" data-act="hot-tag" data-tag="' + esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="composer" style="margin-top:0">' +
+        '<input id="hotInput" autocomplete="off" placeholder="주제로 직접 찾기 (예: 자취 요리)" value="' + esc(hot.q) + '">' +
+        '<div class="row">' +
+          '<button class="btn" data-act="hot-search">찾기</button>' +
+          '<button class="btn ghost" data-act="hot-refresh">↻ 새로 받기</button>' +
+        '</div>' +
+      '</div>';
+    var body = '';
+    if (hot.loading) {
+      body = '<div class="stack">' + [0, 1, 2].map(function () {
+        return '<div class="card hotcard skel"><div class="hotrow"><div class="thumb"></div>' +
+          '<div class="grow"><span class="bar w70"></span><span class="bar w40"></span></div></div></div>';
+      }).join('') + '</div>';
+    } else if (hot.err) {
+      body = '<div class="card empty"><p>' + esc(hot.err) + '</p><button class="btn" data-act="hot-refresh">다시 불러오기</button></div>';
+    } else if (hot.items && hot.items.length) {
+      body = '<p class="section-t">' + esc(hot.q ? ('검색 · ' + hot.q) : hot.tag) + ' · ' + hot.items.length + '개 · 조회수 오르는 순' +
+          (hot.fetched ? ' · ' + hhmm(hot.fetched) + ' 기준' : '') + '</p>' +
+        '<div class="stack">' + hot.items.map(hotCard).join('') + '</div>' +
+        '<p class="hint">크리에이티브 커먼즈 라이선스가 붙은 영상만 검색해요. 출처(채널명)를 남기면 2차 가공해서 써도 돼요 — 올리기 전에 원본 설명란의 라이선스 표시를 한 번 확인해 주세요.</p>';
+    } else {
+      body = '<div class="card empty"><p>조건에 맞는 영상이 없어요. 다른 주제로 찾아보세요.</p></div>';
+    }
+    return head + body;
+  }
+
+  async function loadHot(force) {
+    if (hot.loading) return;
+    hot.loading = true; hot.err = '';
+    if (view.name === 'hot') render();
+    try {
+      var qs = 'api/trending?';
+      if (hot.q) qs += 'q=' + encodeURIComponent(hot.q);
+      else qs += 'tag=' + encodeURIComponent(hot.tag);
+      if (force) qs += '&refresh=1';
+      var d = await api(qs);
+      hot.items = d.items || [];
+      hot.fetched = d.fetched || 0;
+    } catch (e) {
+      hot.err = e.message || '목록을 못 불러왔어요';
+      hot.items = null;
+    }
+    hot.loading = false;
+    if (view.name === 'hot') render();
+  }
+
+  function mineHTML() {
+    var ps = DATA.projects || [];
+    if (!ps.length) {
+      return '<h1>내 쇼츠</h1>' +
+        '<div class="card empty"><p>아직 만든 쇼츠가 없어요.<br>링크 하나 붙여서 시작해 볼까요?</p>' +
+        '<button class="btn key" data-act="nav" data-view="home">쇼츠 만들기</button></div>';
+    }
+    return '<h1>내 쇼츠</h1>' +
+      '<p class="lead" style="margin-top:-6px">' + ps.length + '개 프로젝트 · 완성한 프로젝트는 30일 동안 보관돼요.</p>' +
+      '<div class="stack">' + ps.map(function (p) {
+        var armed = armedDel === p.id;
+        return '<div class="card projrow">' +
+          '<button class="grow" style="border:0;background:none;text-align:left;padding:4px 0;min-width:0" data-act="open-project" data-pid="' + p.id + '">' +
+            '<b>' + esc(p.title) + '</b>' +
+            '<span class="meta">' + (p.kind === 'url' ? '유튜브 영상' : '키워드 기획') + ' · 후보 ' + (p.shorts ? p.shorts.length : 0) + '개 · ' + fmtDate(p.created) + '</span>' +
+            '<span>' + statusChip(p) + '</span>' +
+          '</button>' +
+          '<button class="delbtn' + (armed ? ' armed' : '') + '" data-act="del" data-pid="' + p.id + '">' + (armed ? '정말 삭제' : '삭제') + '</button>' +
+        '</div>';
+      }).join('') + '</div>';
+  }
+
+  function plansHTML() {
+    var acc = DATA.account || { plan: '무료 체험', credits: 0, used: 0 };
+    var plans = DATA.plans || [];
+    return '<h1>요금제</h1>' +
+      '<p class="lead" style="margin-top:-6px">쇼츠 한 편 만들 때 크레딧 1개를 써요. 지금은 <b>' + esc(acc.plan) + '</b>이고 남은 크레딧은 ' + acc.credits + '개예요.</p>' +
+      '<div class="stack">' + plans.map(function (pl) {
+        var now = pl.name === acc.plan;
+        return '<section class="card plan' + (now ? ' now' : '') + '">' +
+          (now ? '<span class="nowtag">지금 쓰는 중</span>' : '') +
+          '<h2>' + esc(pl.name) + '</h2>' +
+          '<div class="price">' + esc(pl.price) + '<small>' + esc(pl.unit || '') + '</small></div>' +
+          '<ul>' + (pl.rows || []).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+          (now ? '' : '<a class="btn small" href="prompt:숏츠공방에서 ' + esc(pl.name) + ' 플랜으로 바꿔줘.">이 플랜으로 바꾸기</a>') +
+        '</section>';
+      }).join('') + '</div>' +
+      '<p class="hint">플랜 변경과 결제는 채팅으로 확인한 뒤 진행돼요. 카드 등록 없이 바로 바뀌지는 않아요.</p>';
+  }
+
+  /* ---------- render ---------- */
+
+  function renderChrome() {
+    var acc = DATA.account || {};
+    $('creditPill').textContent = (acc.plan || '무료 체험') + ' · 크레딧 ' + (acc.credits != null ? acc.credits : 0);
+    var tabMap = { hot: 'hot', home: 'home', radar: 'radar', mine: 'mine', plans: 'plans', project: 'mine', edit: 'mine' };
+    var active = tabMap[view.name] || 'home';
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      if (b.dataset.tab === active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  function render() {
+    renderChrome();
+    var el = $('main');
+    if (view.name === 'home') el.innerHTML = homeHTML();
+    else if (view.name === 'hot') el.innerHTML = hotHTML();
+    else if (view.name === 'project') el.innerHTML = projectHTML(view.id);
+    else if (view.name === 'edit') el.innerHTML = editHTML(view.pid, view.sid);
+    else if (view.name === 'radar') el.innerHTML = radarHTML();
+    else if (view.name === 'mine') el.innerHTML = mineHTML();
+    else if (view.name === 'plans') el.innerHTML = plansHTML();
+    if (view.name === 'edit') wireSrt();
+    window.scrollTo(0, 0);
+  }
+
+  function updatePreview() {
+    var p = proj(edit.pid) || {};
+    var w = $('phoneWrap');
+    if (w) w.innerHTML = previewHTML(p);
+  }
+
+  /* ---------- SRT ---------- */
+
+  function parseT(s) {
+    s = (s || '').trim();
+    var m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return null;
+    if (m[3] != null) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+    return (+m[1]) * 60 + (+m[2]);
+  }
+  function srtTime(sec) {
+    sec = Math.max(0, sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+    var ms = Math.round((sec - Math.floor(sec)) * 1000);
+    function p(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
+    return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + ',' + p(ms, 3);
+  }
+  function buildSrt() {
+    var p = proj(edit.pid);
+    var s = ((p && p.shorts) || []).find(function (x) { return x.id === edit.sid; }) || {};
+    var lines = edit.captions.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!lines.length) return '';
+    var st = parseT(s.start || edit.start), en = parseT(s.end || edit.end);
+    if (st == null) st = 0;
+    if (en == null || en <= st) en = st + Math.max(lines.length * 2.5, 8);
+    var step = (en - st) / lines.length;
+    return lines.map(function (l, i) {
+      return (i + 1) + '\n' + srtTime(st + i * step) + ' --> ' + srtTime(st + (i + 1) * step) + '\n' + l + '\n';
+    }).join('\n');
+  }
+  function wireSrt() {
+    var a = $('srtBtn');
+    if (!a) return;
+    var txt = buildSrt();
+    var blob = new Blob([txt], { type: 'application/x-subrip' });
+    var url = URL.createObjectURL(blob);
+    a.href = url;
+    var name = (edit.hook || 'captions').replace(/[\\/:*?"<>|\n]/g, '').slice(0, 24) || 'captions';
+    a.setAttribute('download', name + '.srt');
+  }
+
+  function pkgText() {
+    var lines = edit.captions.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    return '제목: ' + edit.hook + '\n\n자막\n' + lines.join('\n') + '\n\n댓글 문구: ' + edit.comment + '\n해시태그: ' + edit.hashtags + '\n채널: ' + edit.channel;
+  }
+
+  /* ---------- actions ---------- */
+
+  async function createFrom(value) {
+    value = (value || '').trim();
+    if (!value) { toast('링크나 키워드를 넣어 주세요'); return; }
+    if (busy) return;
+    busy = true;
+    try {
+      var r = await api('api/projects', { method: 'POST', body: JSON.stringify({ value: value }) });
+      await refresh();
+      view = { name: 'project', id: r.project.id };
+      render();
+      toast('만들어 뒀어요. 분석을 요청해 주세요');
+    } catch (e) { toast(e.message || '잠시 문제가 생겼어요'); }
+    busy = false;
+  }
+
+  document.addEventListener('click', async function (e) {
+    var tab = e.target.closest('.tab');
+    if (tab) {
+      view = { name: tab.dataset.tab === 'mine' ? 'mine' : tab.dataset.tab };
+      if (view.name === 'home' || view.name === 'mine') armedDel = null;
+      edit = null; render();
+      if (view.name === 'hot' && hot.items == null && !hot.loading) loadHot(false);
+      return;
+    }
+    var t = e.target.closest('[data-act]');
+    if (!t) return;
+    var act = t.dataset.act;
+
+    if (act === 'nav') { edit = null; view = { name: t.dataset.view }; render(); if (view.name === 'hot' && hot.items == null && !hot.loading) loadHot(false); return; }
+    if (act === 'hot-tag') { hot.tag = t.dataset.tag; hot.q = ''; hot.items = null; render(); loadHot(false); return; }
+    if (act === 'hot-search') { var qi = $('hotInput'); hot.q = (qi ? qi.value : '').trim(); hot.items = null; render(); loadHot(false); return; }
+    if (act === 'hot-refresh') { hot.items = null; render(); loadHot(true); return; }
+    if (act === 'hot-pick') { createFrom('https://www.youtube.com/watch?v=' + t.dataset.vid); return; }
+    if (act === 'create') { var inp = $('composerInput'); createFrom(inp ? inp.value : ''); return; }
+    if (act === 'open-project') { edit = null; view = { name: 'project', id: t.dataset.pid }; render(); return; }
+    if (act === 'open-short') { edit = null; view = { name: 'edit', pid: t.dataset.pid, sid: t.dataset.sid }; render(); return; }
+    if (act === 'radar-tag') { radarTag = t.dataset.tag; render(); return; }
+    if (act === 'kw-create') { createFrom(t.dataset.kw); return; }
+
+    if (act === 'ask-analyze' || act === 'ask-keyword') {
+      var pid = t.dataset.pid;
+      try {
+        await fetch('api/projects/' + pid + '/status', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'waiting' }) });
+        var p = proj(pid); if (p) p.status = 'waiting';
+      } catch (err) {}
+      setTimeout(function () { render(); }, 400);
+      return; // let the prompt: link open the request sheet
+    }
+
+    if (act === 'tpl') {
+      edit.template = t.dataset.tpl;
+      Array.prototype.forEach.call(document.querySelectorAll('#tplChips .chip'), function (c) {
+        c.setAttribute('aria-pressed', c.dataset.tpl === edit.template ? 'true' : 'false');
+      });
+      updatePreview();
+      return;
+    }
+
+    if (act === 'save-edit') {
+      var spid = edit.pid, ssid = edit.sid;
+      try {
+        await api('api/projects/' + spid + '/shorts/' + ssid, { method: 'POST', body: JSON.stringify(edit) });
+        edit = null;
+        var sd = await api('api/load');
+        DATA = sd;
+        view = { name: 'project', id: spid };
+        render();
+        toast('저장했어요');
+      } catch (err) { toast(err.message || '저장이 안 됐어요'); }
+      return;
+    }
+
+    if (act === 'ask-render') {
+      var rpid = t.dataset.pid, rsid = t.dataset.sid;
+      try {
+        await fetch('api/projects/' + rpid + '/shorts/' + rsid, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit || {}) });
+      } catch (err) {}
+      try {
+        await fetch('api/projects/' + rpid + '/shorts/' + rsid + '/render', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      } catch (err) {}
+      return; // prompt: link fires
+    }
+
+    if (act === 'show-pkg') {
+      var box = $('pkgBox');
+      if (box) { box.remove(); t.textContent = '패키지 텍스트 보기'; return; }
+      var div = document.createElement('div');
+      div.id = 'pkgBox';
+      div.className = 'card';
+      div.style.cssText = 'user-select:text;-webkit-user-select:text;white-space:pre-wrap;font-size:14px;line-height:1.55;margin-top:4px';
+      div.textContent = pkgText();
+      var actions = $('editActions');
+      if (actions) actions.appendChild(div);
+      t.textContent = '패키지 텍스트 닫기';
+      return;
+    }
+
+    if (act === 'del') {
+      var dpid = t.dataset.pid;
+      if (armedDel !== dpid) { armedDel = dpid; render(); return; }
+      try {
+        await api('api/projects/' + dpid + '/delete', { method: 'POST', body: '{}' });
+        armedDel = null;
+        await refresh();
+        toast('지웠어요');
+      } catch (err) { toast('삭제가 안 됐어요'); }
+      return;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'composerInput') return;
+    var el = e.target.closest('[data-edit]');
+    if (!el || !edit) return;
+    edit[el.dataset.edit] = el.value;
+    if (el.dataset.edit !== 'hook' && el.dataset.edit !== 'captions' && el.dataset.edit !== 'comment' && el.dataset.edit !== 'channel') return;
+    updatePreview();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'composerInput') {
+      e.preventDefault();
+      createFrom(e.target.value);
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'hotInput') {
+      e.preventDefault();
+      hot.q = e.target.value.trim(); hot.items = null; render(); loadHot(false);
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      if (view.name === 'edit') { refresh(true); }
+      else refresh(false);
+    }
+  });
+
+  render();
+  if (!window.initialData) refresh(false);
+})();
+</script>
+</body>
+</html>
