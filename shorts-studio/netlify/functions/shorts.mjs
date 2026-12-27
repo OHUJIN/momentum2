@@ -252,24 +252,8 @@ function ageHours(text) {
   return null;
 }
 
-async function hotSearch(q) {
-  const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&sp=" + HOT_SP + "&hl=ko&gl=KR";
-  const r = await fetch(url, {
-    headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9" },
-    signal: AbortSignal.timeout(6000),
-  });
-  if (!r.ok) throw new Error("youtube " + r.status);
-  const html = await r.text();
-  const marker = "var ytInitialData = ";
-  const i = html.indexOf(marker);
-  if (i < 0) throw new Error("no ytInitialData");
-  const rest = html.slice(i + marker.length);
-  let end = rest.indexOf(";</script>");
-  if (end < 0) end = rest.indexOf("</script>");
-  if (end < 0) throw new Error("no ytInitialData end");
-  const data = JSON.parse(rest.slice(0, end));
+function extractResults(data) {
   const items = [];
-
   const vids = [];
   walkKey(data, "videoRenderer", vids);
   for (let n = 0; n < vids.length; n++) {
@@ -292,7 +276,6 @@ async function hotSearch(q) {
       });
     } catch (e) {}
   }
-
   const sh = [];
   walkKey(data, "shortsLockupViewModel", sh);
   for (let n = 0; n < sh.length; n++) {
@@ -323,6 +306,74 @@ async function hotSearch(q) {
   return items;
 }
 
+function findToken(data) {
+  const cont = [];
+  walkKey(data, "continuationItemRenderer", cont);
+  for (let i = 0; i < cont.length; i++) {
+    const c = cont[i];
+    const cmd = c && c.continuationEndpoint && c.continuationEndpoint.continuationCommand;
+    if (cmd && cmd.token) return cmd.token;
+  }
+  return null;
+}
+
+async function ytInitial(q) {
+  const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&sp=" + HOT_SP + "&hl=ko&gl=KR";
+  const r = await fetch(url, {
+    headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9" },
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!r.ok) throw new Error("youtube " + r.status);
+  const html = await r.text();
+  const marker = "var ytInitialData = ";
+  const i = html.indexOf(marker);
+  if (i < 0) throw new Error("no ytInitialData");
+  const rest = html.slice(i + marker.length);
+  let end = rest.indexOf(";</script>");
+  if (end < 0) end = rest.indexOf("</script>");
+  if (end < 0) throw new Error("no ytInitialData end");
+  const data = JSON.parse(rest.slice(0, end));
+  const km = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+  const vm = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);
+  return {
+    items: extractResults(data),
+    token: findToken(data),
+    key: km ? km[1] : "",
+    ver: vm ? vm[1] : "",
+  };
+}
+
+async function ytMore(token, key, ver) {
+  const u = "https://www.youtube.com/youtubei/v1/search?prettyPrint=false" + (key ? "&key=" + encodeURIComponent(key) : "");
+  const body = JSON.stringify({
+    context: { client: { clientName: "WEB", clientVersion: ver || "2.20241201.00.00", hl: "ko", gl: "KR" } },
+    continuation: token,
+  });
+  const r = await fetch(u, {
+    method: "POST",
+    headers: { "User-Agent": UA, "Content-Type": "application/json", "Accept-Language": "ko-KR,ko;q=0.9" },
+    body,
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!r.ok) throw new Error("youtube more " + r.status);
+  const data = await r.json();
+  return { items: extractResults(data), token: findToken(data) };
+}
+
+// 세로 영상(Shorts 꼴)은 i.ytimg.com/vi/<id>/oar2.jpg 가 200, 가로 영상은 404다.
+async function checkVertical(vid) {
+  try {
+    const r = await fetch("https://i.ytimg.com/vi/" + vid + "/oar2.jpg", {
+      method: "HEAD",
+      headers: { "User-Agent": UA },
+      signal: AbortSignal.timeout(1500),
+    });
+    return r.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 function lenSec(text) {
   const parts = String(text || "").split(":").map((x) => parseInt(x, 10));
   if (!parts.length) return 0;
@@ -334,9 +385,9 @@ function lenSec(text) {
   return s;
 }
 
-function hotRank(raw, midOnly) {
+async function hotRank(store, raw, midOnly) {
   const seen = {};
-  const out = [];
+  let out = [];
   for (let i = 0; i < raw.length; i++) {
     const it = raw[i];
     if (!it || !it.vid || seen[it.vid]) continue;
@@ -365,9 +416,35 @@ function hotRank(raw, midOnly) {
     });
   }
   out.sort((a, b) => b.vel - a.vel);
-  const top = out.slice(0, 15);
-  for (let i = 0; i < top.length; i++) top[i].rank = i + 1;
-  return top;
+  if (midOnly && out.length) {
+    // 미드폼은 가로 영상만: 세로 영상은 걸러 낸다(판정은 영상마다 캐시).
+    let orient = null;
+    try {
+      orient = await store.get("orient", { type: "json" });
+    } catch (e) {}
+    if (!orient || typeof orient !== "object") orient = {};
+    const need = [];
+    for (let i = 0; i < out.length && need.length < 36; i++) {
+      if (!Object.prototype.hasOwnProperty.call(orient, out[i].vid)) need.push(out[i].vid);
+    }
+    let dirty = false;
+    for (let i = 0; i < need.length; i += 8) {
+      const batch = need.slice(i, i + 8);
+      const res = await Promise.all(batch.map((vid) => checkVertical(vid)));
+      for (let j = 0; j < batch.length; j++) {
+        orient[batch[j]] = res[j] ? 1 : 0;
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      try {
+        await store.setJSON("orient", orient);
+      } catch (e) {}
+    }
+    out = out.filter((x) => orient[x.vid] === 0);
+  }
+  for (let i = 0; i < out.length; i++) out[i].rank = i + 1;
+  return out;
 }
 
 async function apiTrending(store, url) {
@@ -375,6 +452,11 @@ async function apiTrending(store, url) {
   const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
   const force = url.searchParams.get("refresh") === "1";
   const mid = url.searchParams.get("mid") === "1";
+  const more = url.searchParams.get("more") === "1";
+  let limit = parseInt(url.searchParams.get("limit") || "15", 10);
+  if (!Number.isFinite(limit) || limit < 1) limit = 15;
+  if (limit > 60) limit = 60;
+
   // 캐시 키는 한글을 피한다(Blob 키 안전).
   let key, label, queries;
   if (q) {
@@ -392,33 +474,111 @@ async function apiTrending(store, url) {
     key = conf.q ? "t_" + confIdx : "t_all";
     queries = conf.q ? [conf.q] : HOT_TAGS.filter((x) => x.q).map((x) => x.q);
   }
-  const cacheKey = "trend_" + key + (mid ? "_m" : "");
-  let cached = null;
-  try {
-    const c = await store.get(cacheKey, { type: "json" });
-    if (c && Array.isArray(c.items)) cached = c;
-  } catch (e) {}
+  const poolKey = "pool_" + key + (mid ? "_m" : "");
   const now = Date.now() / 1000;
-  if (cached && !force && now - (cached.fetched || 0) < HOT_TTL) {
-    return json(null, { ok: true, tag, q, label, mid, fetched: cached.fetched, cached: true, items: cached.items });
-  }
-  let raw = [];
+  let pool = null;
   try {
-    if (queries.length === 1) {
-      raw = await hotSearch(queries[0]);
-    } else {
-      const results = await Promise.allSettled(queries.map((qq) => hotSearch(qq)));
+    const c = await store.get(poolKey, { type: "json" });
+    if (c && Array.isArray(c.raw)) pool = c;
+  } catch (e) {}
+  const fresh = pool && now - (pool.fetched || 0) < HOT_TTL;
+  let fetched = pool ? pool.fetched || 0 : 0;
+  let errMsg = "";
+
+  if (!pool || force || (!fresh && !more)) {
+    try {
+      const results = await Promise.allSettled(queries.map((qq) => ytInitial(qq)));
+      const raw = [];
+      const tokens = [];
+      let ykey = "";
+      let yver = "";
+      let okCount = 0;
       for (let i = 0; i < results.length; i++) {
-        if (results[i].status === "fulfilled" && Array.isArray(results[i].value)) raw = raw.concat(results[i].value);
+        if (results[i].status === "fulfilled") {
+          const v = results[i].value;
+          raw.push.apply(raw, v.items);
+          tokens[i] = v.token || null;
+          if (v.key) ykey = v.key;
+          if (v.ver) yver = v.ver;
+          okCount++;
+        } else {
+          tokens[i] = null;
+        }
+      }
+      if (!okCount) throw new Error("all searches failed");
+      pool = { fetched: now, raw: raw.slice(0, 400), tokens, key: ykey, ver: yver };
+      fetched = now;
+      await store.setJSON(poolKey, pool);
+    } catch (e) {
+      if (!pool) {
+        return json(null, { ok: false, error: "지금 유튜브에서 목록을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요." }, 502);
+      }
+      // 이미 받아 둔 목록이 있으면 그걸 보여 준다.
+    }
+  } else if (more && pool) {
+    const idxs = [];
+    for (let i = 0; i < (pool.tokens || []).length; i++) {
+      if (pool.tokens[i]) idxs.push(i);
+    }
+    if (idxs.length && pool.key && pool.ver) {
+      const results = await Promise.allSettled(idxs.map((i) => ytMore(pool.tokens[i], pool.key, pool.ver)));
+      let added = 0;
+      for (let j = 0; j < results.length; j++) {
+        const i = idxs[j];
+        if (results[j].status === "fulfilled" && results[j].value) {
+          const v = results[j].value;
+          pool.raw = pool.raw.concat(v.items);
+          pool.tokens[i] = v.token || null;
+          added += v.items.length;
+        } else {
+          pool.tokens[i] = null;
+        }
+      }
+      if (added) {
+        pool.raw = pool.raw.slice(0, 400);
+        try {
+          await store.setJSON(poolKey, pool);
+        } catch (e) {}
       }
     }
-    let items = hotRank(raw, mid);
-    if (!items.length && cached) items = cached.items;
-    if (!(mid && !items.length)) await store.setJSON(cacheKey, { fetched: now, items });
-    return json(null, { ok: true, tag, q, label, mid, fetched: now, cached: false, items });
+  }
+
+  try {
+    const ranked = await hotRank(store, pool ? pool.raw || [] : [], mid);
+    if (pool) {
+      if (more) {
+        const prevTotal = pool.total || 0;
+        if (ranked.length <= prevTotal) {
+          pool.dry = (pool.dry || 0) + 1;
+          if (pool.dry >= 2) pool.tokens = (pool.tokens || []).map(() => null);
+        } else {
+          pool.dry = 0;
+        }
+      }
+      pool.total = ranked.length;
+      try {
+        await store.setJSON(poolKey, pool);
+      } catch (e) {}
+    }
+    const items = ranked.slice(0, limit);
+    let tokensLeft = false;
+    if (pool && Array.isArray(pool.tokens)) {
+      for (let i = 0; i < pool.tokens.length; i++) if (pool.tokens[i]) tokensLeft = true;
+    }
+    return json(null, {
+      ok: true,
+      tag,
+      q,
+      label,
+      mid,
+      fetched,
+      cached: !more && !force,
+      items,
+      total: ranked.length,
+      has_more: tokensLeft || ranked.length > items.length,
+    });
   } catch (e) {
-    if (cached) return json(null, { ok: true, tag, q, label, mid, fetched: cached.fetched, cached: true, items: cached.items });
-    return json(null, { ok: false, error: "지금 유튜브에서 목록을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요." }, 502);
+    return json(null, { ok: false, error: errMsg || "목록을 정리하지 못했어요. 잠시 뒤 다시 눌러 주세요." }, 500);
   }
 }
 
